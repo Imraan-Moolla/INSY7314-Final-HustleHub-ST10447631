@@ -1,0 +1,21 @@
+{
+  "name": "hustlehub-plus",
+  "version": "1.0.0",
+  "description": "HustleHub+ secure freelance marketplace API — INSY7314 POE Part 1 (Secure Foundations)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["insy7314", "hustlehub", "express", "security"],
+  "author": "Group 3 — INSY7314",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "helmet": "^8.3.0"
+  }
+}
