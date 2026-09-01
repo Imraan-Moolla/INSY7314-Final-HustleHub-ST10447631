@@ -16,7 +16,7 @@ async function hashPassword(plainpassword) {
 }
 const salt = await bcrypt.genSalt(SALT_ROUNDS);
 return bcrypt.hash(plainpassword, salt);
-}cd
+}
 
 /**
  * Compares a plain password with a hashed password to check if they match.
