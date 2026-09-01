@@ -68,8 +68,8 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Auth routes get mounted here by Imraan:
-// app.use('/api/auth', require('./routes/authRoutes'));
+// Auth routes get mounted here by Imraan: Done
+app.use('/api/auth', require('./routes/authRoutes'));
 
 /* --- Error handling: must be registered last --- */
 
