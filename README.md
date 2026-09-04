@@ -5,9 +5,9 @@ Backend for HustleHub+, built for INSY7314 (Information Systems 3D — Applicati
 ![HustleHub+ System Architecture](docs/diagram.png)
 ## Overview
 
-HustleHub+ is a secure freelance marketplace: freelancers advertise services as "gigs," and clients browse and book them. The platform also records the financial transactions those bookings generate and gives freelancers a view of their income and estimated tax — that part comes later in the POE. Part 1 is scoped to just the foundation everything else sits on: a secure backend that can register and authenticate users.
+HustleHub+ is a secure freelance exchange market, where freelancers list their services in the form of "gigs" and clients search for and purchase these services. It is also responsible for tracking all financial transactions that occur in the process and providing freelancers with information about their earnings and potential taxes — the latter will be discussed in the POE. Scope of Part 1 is limited to the core of everything — a secure back-end for registering users.
 
-There's no database yet — users are kept in an in-memory array for now, which gets replaced with a real database connection in Part 2. Don't be surprised if your registered accounts disappear every time the server restarts; that's expected at this stage, not a bug.
+There is currently no database in place; the user list is maintained in an in-memory array until a proper database is implemented in Part 2. Do not be alarmed by the loss of registered users every time the server starts up; this is to be expected for now.
 
 Intended users, once the full system is built out: **Clients** who book freelancers' services, **Freelancers** who list gigs and get paid for them, and an **Admin** role for platform oversight. Part 1 only implements self-registration, and every self-registered account is created as a `client` — role-based access control across all three roles is a Part 2 requirement, not a Part 1 one.
 
