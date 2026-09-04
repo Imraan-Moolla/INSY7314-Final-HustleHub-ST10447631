@@ -2,8 +2,7 @@
 
 Backend for HustleHub+, built for INSY7314 (Information Systems 3D — Application Development Security) — Part 1 of the POE: Secure Foundations.
 
-![HustleHub+ System Architecture](docs/architecturediagram (1) (2).png)
-
+![HustleHub+ System Architecture](docs/diagram.png)
 ## Overview
 
 HustleHub+ is a secure freelance marketplace: freelancers advertise services as "gigs," and clients browse and book them. The platform also records the financial transactions those bookings generate and gives freelancers a view of their income and estimated tax — that part comes later in the POE. Part 1 is scoped to just the foundation everything else sits on: a secure backend that can register and authenticate users.
