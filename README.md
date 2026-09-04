@@ -1,20 +1,29 @@
 # HustleHub+ API
 
-Backend for HustleHub+, built for INSY7314 (Secure Foundations) — Part 1 of the POE.
+Backend for HustleHub+, built for INSY7314 (Information Systems 3D — Application Development Security) — Part 1 of the POE: Secure Foundations.
 
-This part of the project is the API foundation: a secure Express server with JWT-based authentication. There's no database yet — users are kept in an in-memory array for now, which gets replaced with a real database connection in Part 2. Don't be surprised if your registered accounts disappear every time the server restarts; that's expected at this stage, not a bug.
+![HustleHub+ System Architecture](docs/architecturediagram (1) (2).png)
+
+## Overview
+
+HustleHub+ is a secure freelance marketplace: freelancers advertise services as "gigs," and clients browse and book them. The platform also records the financial transactions those bookings generate and gives freelancers a view of their income and estimated tax — that part comes later in the POE. Part 1 is scoped to just the foundation everything else sits on: a secure backend that can register and authenticate users.
+
+There's no database yet — users are kept in an in-memory array for now, which gets replaced with a real database connection in Part 2. Don't be surprised if your registered accounts disappear every time the server restarts; that's expected at this stage, not a bug.
+
+Intended users, once the full system is built out: **Clients** who book freelancers' services, **Freelancers** who list gigs and get paid for them, and an **Admin** role for platform oversight. Part 1 only implements self-registration, and every self-registered account is created as a `client` — role-based access control across all three roles is a Part 2 requirement, not a Part 1 one.
 
 ## System architecture
 
-The API is split into layers, and each one has exactly one job. That's a deliberate choice, not just tidiness — it means the storage layer (the only thing that will change in Part 2, when the in-memory array becomes a real database) can be swapped out without touching validation, auth, or business logic at all.
+The diagram above shows the full intended MERN shape (React client and MongoDB are Part 2 — dashed in the diagram) and the Express backend exploded into the layers that actually exist right now. The API is split so each layer has exactly one job:
 
 ```
-server.js               entry point: security middleware, mounts routers, starts HTTP/HTTPS
-  └── routes/            maps a URL + method to a middleware chain
-        └── middleware/  runs before the controller: rejects bad input or bad tokens early
-              └── controllers/   the actual business logic for each endpoint
-                    └── utils/       stateless helper logic (hashing, JWT sign/verify)
-                    └── models/      the only layer that touches the data store
+server.js                entry point: security middleware, mounts routers, starts HTTP/HTTPS
+  └── routes/             maps a URL + method to a middleware chain
+        └── middleware/   runs before the controller: rejects bad input or bad tokens early
+              └── controllers/  thin HTTP layer — reads req, calls a service, shapes the response
+                    └── services/   the actual business logic for each feature
+                          └── utils/    stateless helpers (hashing, JWT sign/verify, AppError)
+                          └── models/   the only layer that touches the data store
 ```
 
 Concretely:
@@ -22,17 +31,22 @@ Concretely:
 - `server.js` wires up Helmet, CORS, and the JSON body parser, then mounts `routes/authRoutes.js` under `/api/auth`. This file is the only place that knows whether we're running HTTP or HTTPS.
 - `routes/authRoutes.js` doesn't contain any logic itself — it just declares, for each endpoint, which middleware has to pass before the controller is allowed to run.
 - `middleware/validateAuthInput.js` and `middleware/requireAuth.js` are gatekeepers. They either call `next()` to let the request through, or they respond and stop the chain there — the controller never even runs against invalid input or an unverified request.
-- `controllers/authController.js` holds `register`, `login`, and `me`. This is where the actual decisions happen (does this email already exist, does this password match), but by the time code reaches here, the request shape and (for `me`) the caller's identity have already been guaranteed by the middleware above it.
-- `utils/hashpassword.js` and `utils/generateToken.js` are pure, reusable helpers — hashing/comparing passwords and signing/verifying tokens. They don't know anything about Express or HTTP; they'd work identically if this were a CLI tool.
+- `controllers/authController.js` is deliberately thin: `register`, `login`, and `me` each do the same three things — pull data off `req`, call the matching function in `services/authService.js`, translate the result (or a thrown error) into an HTTP response. No business rules live in the controller.
+- `services/authService.js` holds the actual decisions — does this email already exist, does this password match, what goes into a newly created user. It takes plain data in and returns plain data out (or throws an `AppError`), with no knowledge of `req`/`res` at all, which is what makes it callable and testable independently of Express.
+- `utils/hashpassword.js` and `utils/generateToken.js` are pure, reusable helpers — hashing/comparing passwords and signing/verifying tokens. `utils/AppError.js` is a small `Error` subclass that carries an HTTP status, so a service can throw `new AppError(409, 'message')` and have that status/message flow straight through to the client.
 - `models/User.js` is the single point of contact with the data. Every other file asks *this* file for users — nothing else touches the underlying array directly. That's the seam Part 2 will cut along: replacing the array with real database queries only means rewriting this one file.
+
+This split (controller → service → model, instead of putting business logic straight in the controller) is a deliberate architectural choice, not just extra ceremony: it keeps each file testable in isolation, keeps the controller readable as pure request/response plumbing, and means the same pattern scales cleanly to whatever features Part 2 adds — each new feature gets its own controller/service pair following the same shape.
 
 ## Request flow
 
-**Register** (`POST /api/auth/register`): the request body is parsed by `express.json()`, then handed to `validateRegisterInput`, which checks the fields exist, are the right type, and that the password meets the complexity rules — if any of that fails, the client gets a `400` and `register()` never runs. If validation passes, `register()` checks `User.findByEmail()` for a duplicate (`409` if found), hashes the password with bcrypt, creates the user via `User.createUser()`, and immediately calls `generateToken()` on the new account so the client is logged in right away rather than needing a second call to `/login`.
+**Register** (`POST /api/auth/register`): the request body is parsed by `express.json()`, then handed to `validateRegisterInput`, which checks the fields exist, are the right type, and that the password meets the complexity rules — if any of that fails, the client gets a `400` and the controller never runs. If validation passes, `register()` calls `authService.registerUser()`, which checks `User.findByEmail()` for a duplicate (throws `AppError(409, ...)` if found), hashes the password with bcrypt, creates the user via `User.createUser()`, and immediately calls `generateToken()` on the new account so the client is logged in right away rather than needing a second call to `/login`.
 
-**Login** (`POST /api/auth/login`): `validateLoginInput` only checks that `email`/`password` were sent as strings — it deliberately does *not* check whether the credentials are correct, because that's a security decision, not a formatting one, and it belongs in the controller where it can be checked against the stored hash. `login()` looks the user up, compares the password with bcrypt, and returns the same generic `401` regardless of which part was wrong.
+**Login** (`POST /api/auth/login`): `validateLoginInput` only checks that `email`/`password` were sent as strings — it deliberately does *not* check whether the credentials are correct, because that's a security decision, not a formatting one, and it belongs in the service where it can be checked against the stored hash. `authService.loginUser()` looks the user up, compares the password with bcrypt, and throws the same generic `AppError(401, ...)` regardless of which part was wrong.
 
-**Protected route** (`GET /api/auth/me`): this is the one route that isn't about parsing a body — it's about proving identity. `requireAuth` runs first, checks for a well-formed `Authorization: Bearer <token>` header, and calls `verifyToken()` on it. Only if that succeeds does it attach the decoded payload to `req.user` and call `next()` — `me()` then trusts `req.user.id` without re-checking anything, because `requireAuth` already did that work.
+**Protected route** (`GET /api/auth/me`): this is the one route that isn't about parsing a body — it's about proving identity. `requireAuth` runs first, checks for a well-formed `Authorization: Bearer <token>` header, and calls `verifyToken()` on it. Only if that succeeds does it attach the decoded payload to `req.user` and call `next()`. The controller then calls `authService.getUserProfile(req.user.id)`, which re-fetches the user fresh from the store rather than trusting the token's contents alone.
+
+**Errors, from any of the above**: a service throws `AppError(status, message)` for an expected failure, or anything else can throw unexpectedly — either way it lands on `next(err)` in the controller, which hands it to `middleware/errorHandler.js`, registered last in `server.js`. If `err.status` is set, that status and message (which we wrote ourselves, so it's safe) go straight to the client. If not, the client always gets a generic `500` and the real error is logged server-side only.
 
 ## Token usage
 
@@ -44,9 +58,9 @@ On every request to a protected route, the client sends that token back in the `
 
 ## Validation approach
 
-Input validation lives entirely in middleware, ahead of the controllers, rather than being checked inline inside `register`/`login`. That separation keeps the controllers focused on business decisions (does this user exist, does this password match) instead of being cluttered with type-checking and regex, and it means the same validation rules are guaranteed to run consistently no matter what calls the controller later.
+Input validation lives entirely in middleware, ahead of the controllers and services, rather than being checked inline. That separation keeps the rest of the request pipeline focused on business decisions (does this user exist, does this password match) instead of being cluttered with type-checking and regex, and it means the same validation rules are guaranteed to run consistently no matter what calls the controller later.
 
-Registration validation is intentionally strict: `fullName`, `email`, `password`, and `confirmPassword` must all be present and be strings; the email has to match a basic `@`/`.` pattern; the password must be 8–72 characters and contain at least one uppercase letter, one lowercase letter, and one digit; and `password` must equal `confirmPassword`. The complexity rules exist to push back against weak, easily-guessed passwords being accepted at the door — enforcing this once at signup is far cheaper than trying to fix weak passwords later. Login validation is deliberately lighter — it only confirms `email` and `password` were sent as non-empty strings — because whether the credentials are actually *correct* is a security check that belongs in the controller against the stored hash, not something a format check can determine.
+Registration validation is intentionally strict: `fullName`, `email`, `password`, and `confirmPassword` must all be present and be strings; the email has to match a basic `@`/`.` pattern; the password must be 8–72 characters and contain at least one uppercase letter, one lowercase letter, and one digit; and `password` must equal `confirmPassword`. The complexity rules exist to push back against weak, easily-guessed passwords being accepted at the door — enforcing this once at signup is far cheaper than trying to fix weak passwords later. Login validation is deliberately lighter — it only confirms `email` and `password` were sent as non-empty strings — because whether the credentials are actually *correct* is a security check that belongs against the stored hash, not something a format check can determine.
 
 ## Security rationale
 
@@ -54,13 +68,17 @@ Registration validation is intentionally strict: `fullName`, `email`, `password`
 
 **Auth failures don't leak information.** Login always returns the same generic `Invalid email or password` message whether the email doesn't exist or the password is simply wrong. If those were distinguished, an attacker could enumerate which emails are registered just by trying logins — the identical message closes that off. (Registration is the one deliberate exception: it does return a specific `409` for a duplicate email, because at that point the user is *proving* they own that address by attempting to claim it, not fishing for whether it exists.)
 
-**Errors never expose internals.** Every route is wrapped in `try`/`catch`, and anything unexpected is passed to `errorHandler.js`, which logs the real error (with stack trace) server-side only, and always returns the same generic `"An unexpected error occurred"` message to the client — regardless of whether the real cause was a bug, a misconfigured environment variable, or something else. A client should never be able to fingerprint the server's internals from an error response.
+**Errors never expose internals.** Every route is wrapped in `try`/`catch`, and anything unexpected is passed to `errorHandler.js`. Deliberate, safe failures (thrown as `AppError`) return their real status and message; anything else always returns a generic `500`, with the actual error and stack trace logged server-side only. A client should never be able to fingerprint the server's internals from an error response.
 
 **HTTP headers and origins are locked down.** Helmet sets a Content-Security-Policy restricting where scripts, styles, and connections can load from, disables the `x-powered-by` header so the server stack isn't advertised, and sets a same-site cross-origin resource policy. CORS is restricted to `CLIENT_ORIGIN` specifically, rather than left open to any origin, so only the intended frontend can call this API with credentials.
 
 **Request bodies are capped at 10kb.** This is a small but deliberate guard against a client sending an oversized payload to exhaust server memory or CPU parsing it.
 
-**Transport encryption is configurable per environment.** `server.js` can start either over HTTPS (with a real cert/key pair) or plain HTTP for local dev convenience — in a deployed environment this should always run behind HTTPS so tokens and credentials are never sent in the clear.
+**HTTPS is why any of this is safe to send at all.** Every one of the protections above — hashed passwords, signed tokens, validated input — travels over the wire on every request. Without HTTPS, all of that is sent in plain text and trivially readable to anyone on the same network (a classic man-in-the-middle read). `server.js` can start over HTTPS using a locally configured SSL certificate (`USE_HTTPS=true`, with a cert/key pair), which is how this API is actually run and tested; a plain HTTP fallback exists purely for convenience when a cert isn't set up yet. In any real deployment this must always run behind HTTPS — a JWT or password hash sent over plain HTTP defeats the point of hashing and signing them in the first place.
+
+## Code structure
+
+Naming and layout are kept consistent on purpose: every file in `middleware/`, `controllers/`, `services/`, and `models/` is named after the thing it does (`authController.js` → controller for auth, `authService.js` → service for auth), so the same pattern will read the same way once Part 2 adds more features (e.g. a `gigController.js` / `gigService.js` pair). Nothing outside `models/User.js` touches the in-memory store directly, and nothing outside `services/authService.js` makes an authentication business decision — which is what makes each layer independently readable and testable.
 
 ## Getting started
 
@@ -86,7 +104,7 @@ Then run it:
 node server.js
 ```
 
-You should see something like `[server] HustleHub+ API listening on http://localhost:4000` in the terminal. Hit `GET /api/health` to confirm it's alive.
+You should see something like `[server] HustleHub+ API listening on https://localhost:4000` in the terminal. Hit `GET /api/health` to confirm it's alive.
 
 ## API endpoints
 
@@ -126,7 +144,12 @@ Authorization: Bearer <token>
 
 Returns the current user's profile. `401` if the header's missing or the token is invalid/expired, `404` if the user behind a valid token somehow no longer exists.
 
+## Testing
+
+All three endpoints are covered by a Postman collection in `/postman`, including both the success path and the invalid-input/invalid-credential cases for each (missing fields, weak password, mismatched confirm password, duplicate email, wrong password, unknown email, missing/invalid token). Screenshots of representative requests and responses are in `/docs`. See the demonstration video (linked in the submission) for the API running end-to-end: registration, login with token generation, and an authenticated call to `/me`.
+
 ## Still to come (Part 2)
 
 - Real database instead of the in-memory user store — everything above is written so this only touches `models/User.js`
-- Whatever else the Part 2 brief adds on top of this foundation
+- React frontend, gig creation/browsing/booking, transaction records, role-based access control across Client/Freelancer/Admin
+- Rate limiting, expanded security headers, and the rest of the Part 2 brief on top of this foundation
