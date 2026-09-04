@@ -6,14 +6,14 @@ Backend for HustleHub+, built for INSY7314 (Information Systems 3D — Applicati
 ## Overview
 
 HustleHub+ is a secure freelance exchange market, where freelancers list their services in the form of "gigs" and clients search for and purchase these services. It is also responsible for tracking all financial transactions that occur in the process and providing freelancers with information about their earnings and potential taxes — the latter will be discussed in the POE. Scope of Part 1 is limited to the core of everything — a secure back-end for registering users.
+There is presently no database set up, but the list of users is stored in an in-memory array until a database is created in Part 2.
 
-There is currently no database in place; the user list is maintained in an in-memory array until a proper database is implemented in Part 2. Do not be alarmed by the loss of registered users every time the server starts up; this is to be expected for now.
+You do not have to worry about all your registered users being lost each time you restart the server since this is what is going to keep happening until further notice
 
-Intended users, once the full system is built out: **Clients** who book freelancers' services, **Freelancers** who list gigs and get paid for them, and an **Admin** role for platform oversight. Part 1 only implements self-registration, and every self-registered account is created as a `client` — role-based access control across all three roles is a Part 2 requirement, not a Part 1 one.
+Users who will use the software when it is developed fully: **Client** (the user of the services of the freelancer), **Freelancer** (the person providing the gigs and getting paid for it), and **Admin**. The software is auto-registering at Part 1, but it should have role-based access control for all users at Part 2.
+## System Architecture
 
-## System architecture
-
-The diagram above shows the full intended MERN shape (React client and MongoDB are Part 2 — dashed in the diagram) and the Express backend exploded into the layers that actually exist right now. The API is split so each layer has exactly one job:
+The figure above shows the intended MERN stack architecture (both React client-side and MongoDB are Part 2 components — dashed lines in the figure), as well as Express API exploded into layers actually used in it now. Each API layer performs a single task:
 
 ```
 server.js                entry point: security middleware, mounts routers, starts HTTP/HTTPS
@@ -27,10 +27,12 @@ server.js                entry point: security middleware, mounts routers, start
 
 Concretely:
 
-- The `server.js` file configures Helmet, CORS, and the JSON body parser and routes the `routes/authRoutes.js` file at the `/api/auth` route. It’s the only file where the knowledge about the protocol being used is stored, whether it’s HTTP or HTTPS.
-- The `routes/authRoutes.js` file is responsible for nothing more than simply specifying for every endpoint what middleware must be passed first in order for the controller to run.
-- `middleware/validateAuthInput.js` and `middleware/requireAuth.js` act as guardians and either allow the next piece of the middleware to process the request by calling `next()`, or respond and end the processing of the request by the controller.
-- `controllers/authController.js` is purposely lightweight; `register`, `login` and `me` all do the exact same thing — get the data from `req`, call the corresponding function in `services/authService.js`, and convert it (or the error thrown) into an HTTP response. All business logic is outside the controller.
+• The ‘server.js’ file has settings for Helmet, CORS, and body-parser of JSON data, and routes ‘routes/authRoutes.js’ to the route '/api/auth'. This file is the sole file that knows what protocol is being used, whether HTTP or HTTPS.
+
+- The purpose of the `routes/authRoutes.js` file is solely to provide information on the order of middleware that should be used before each endpoint so that the controller could execute.
+- The files `middleware/validateAuthInput.js` and `middleware/requireAuth.js` serve as guards that either pass the request further by calling `next()` or handle the request and terminate it.
+- The `controllers/authController.js` file is supposed to be very thin; all three methods, `register`, `login` and `me` do the same — extract data from `req`, call the method in `services/authService.js` and turn it (or an error, if one was thrown) into HTTP response.
+  
 - `services/authService.js` is where real logic is placed — does this email already exists, does this password correspond, what information should be added to the new user. This function accepts plain data and returns plain data (or throws `AppError`) without being aware of `req`/`res`, which is the feature allowing calling this function separately from Express.
 - `utils/hashpassword.js` and `utils/generateToken.js` are pure utility functions for password hashing/validation and token generation/verification respectively. `utils/AppError.js` is just a small subclass of Error object with additional field for HTTP status, allowing throwing `new AppError(409, 'message')` in service.
 - `models/User.js` is the single point of contact with the data. All other files access *that* file for users – nothing else interacts with the underlying array. And that's the seam Part 2 will exploit: switching from the array to database queries requires nothing but modifying this one file.
@@ -61,22 +63,21 @@ The rules for validating registration are quite strict – `fullName`, `email`, 
 
 ## Security rationale
 
-**Passwords are never stored in plain text.** `hashPassword()` runs every password through bcrypt with 10 salt rounds before it touches the user store. Bcrypt is deliberately slow and salts each hash individually, which is what makes stored password hashes resistant to both rainbow-table lookups and brute-force attacks even if the data store were ever exposed.
+**Plain-text passwords are never saved.** All passwords are hashed by the `hashPassword()` function using bcrypt hashing with 10 rounds of salting before being saved into the user database. Bcrypt is a deliberately slow algorithm that salts each hash uniquely, thus protecting the hashes of passwords from any kind of brute force attack.
 
-**Auth failures don't leak information.** Login always returns the same generic `Invalid email or password` message whether the email doesn't exist or the password is simply wrong. If those were distinguished, an attacker could enumerate which emails are registered just by trying logins — the identical message closes that off. (Registration is the one deliberate exception: it does return a specific `409` for a duplicate email, because at that point the user is *proving* they own that address by attempting to claim it, not fishing for whether it exists.)
+**Login auth failures don’t leak info.** The login endpoint responds with the exact same generic `"Invalid email or password"` string regardless of whether the email isn't known to the system or the password is simply incorrect. Distinguishing between the two would allow an attacker to perform a registration enumeration attack on the endpoint simply by repeatedly logging in with different emails, resulting in the same generic error message. (The registration process is the only explicit exception to this rule as it explicitly returns a 409 when the email is already taken.)
 
-**Errors never expose internals.** Every route is wrapped in `try`/`catch`, and anything unexpected is passed to `errorHandler.js`. Deliberate, safe failures (thrown as `AppError`) return their real status and message; anything else always returns a generic `500`, with the actual error and stack trace logged server-side only. A client should never be able to fingerprint the server's internals from an error response.
+**Errors will not leak server internals.** Everything is surrounded by `try` / `catch`, and anything that does not work as expected is sent to `errorHandler.js`. Deliberate and safe errors thrown via `AppError` have a real status and message; anything else will have a `500` response no matter what, but the error itself and the stack trace will be logged on the server side. It should be impossible to fingerprint the internals of the server through error responses.
 
-**HTTP headers and origins are locked down.** Helmet sets a Content-Security-Policy restricting where scripts, styles, and connections can load from, disables the `x-powered-by` header so the server stack isn't advertised, and sets a same-site cross-origin resource policy. CORS is restricted to `CLIENT_ORIGIN` specifically, rather than left open to any origin, so only the intended frontend can call this API with credentials.
+**HTTP headers and origins are tightly controlled.** Helmet ensures that a Content-Security-Policy prevents the loading of scripts, styles, and connections from specific domains, prevents `x-powered-by` from being set, and enforces a same-site cross-origin resource policy. The CORS is limited to `CLIENT_ORIGIN`, instead of being wide open, ensuring that only the intended frontend can send requests to this API with credentials.
 
-**Request bodies are capped at 10kb.** This is a small but deliberate guard against a client sending an oversized payload to exhaust server memory or CPU parsing it.
+**Request bodies have a maximum size of 10kb.** The reason is simple: it is a protection against the client sending a large payload to drain the server’s memory/CPU.
 
-**HTTPS is why any of this is safe to send at all.** Every one of the protections above — hashed passwords, signed tokens, validated input — travels over the wire on every request. Without HTTPS, all of that is sent in plain text and trivially readable to anyone on the same network (a classic man-in-the-middle read). `server.js` can start over HTTPS using a locally configured SSL certificate (`USE_HTTPS=true`, with a cert/key pair), which is how this API is actually run and tested; a plain HTTP fallback exists purely for convenience when a cert isn't set up yet. In any real deployment this must always run behind HTTPS — a JWT or password hash sent over plain HTTP defeats the point of hashing and signing them in the first place.
+**It’s HTTPS that makes all of the above possible to transmit securely.** Hashed passwords, signed tokens, validated input – everything that is listed above gets transmitted over the connection with every single request. Without HTTPS, all of this is sent in clear text and is immediately readable by anyone else who might be on the same network segment (a typical man-in-the-middle attack). The `server.js` file can launch the app with HTTPS support by providing an SSL certificate (`USE_HTTPS=true` with a key/cert pair); this API uses this approach for testing and in production, while plain HTTP is just provided as a fallback for cases where there is no SSL certificate configured; in reality, however, this application needs to be behind HTTPS always, as a JWT or hashed password sent in clear text over HTTP is not very useful.
 
 ## Code structure
 
-Naming and layout are kept consistent on purpose: every file in `middleware/`, `controllers/`, `services/`, and `models/` is named after the thing it does (`authController.js` → controller for auth, `authService.js` → service for auth), so the same pattern will read the same way once Part 2 adds more features (e.g. a `gigController.js` / `gigService.js` pair). Nothing outside `models/User.js` touches the in-memory store directly, and nothing outside `services/authService.js` makes an authentication business decision — which is what makes each layer independently readable and testable.
-
+Consistency in naming and organization was intentionally done because every file within `middleware/`, `controllers/`, `services/`, and `models/` is named based on what its functionality is (authController.js -> controller for auth, authService.js -> service for auth), so that when more features are added in part 2, the same format will have the same meaning (like a gigController.js and gigService.js). Nothing outside models/User.js has access to the in-memory database and nothing outside services/authService.js has made an authentication business decision.
 ## Getting started
 
 ```bash
