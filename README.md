@@ -2,7 +2,7 @@
 
 Backend for HustleHub+, built for INSY7314 (Information Systems 3D — Application Development Security) — Part 1 of the POE: Secure Foundations.
 
-![HustleHub+ System Architecture](docs/architecture-diagram.svg)
+![HustleHub+ System Architecture](docs/architecturediagram (1) (2).png)
 
 ## Overview
 
