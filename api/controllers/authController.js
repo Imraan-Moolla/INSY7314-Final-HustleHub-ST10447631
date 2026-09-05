@@ -1,21 +1,9 @@
 const authService = require('../services/authService');
 
-/**
- * Auth controller
- * -----------------------------------------------------------------------
- * Deliberately thin. Every function here does the same three things,
- * in order: pull data off the request, call the service that actually
- * does the work, translate the result into an HTTP response. No
- * business rules (duplicate checks, password comparison, token
- * issuance) live here anymore — that all moved to services/authService.js.
- * If a service call throws, next(err) hands it to errorHandler.js,
- * which uses err.status when the service set one (AppError), or falls
- * back to a generic 500 for anything unexpected.
- */
+// controller stays thin — just handles req/res, all the actual logic is in authService
 
-/**
- * POST /api/auth/register
- */
+
+// handles POST /api/auth/register — passes the body to authService and returns the new user + token
 async function register(req, res, next) {
     try {
         const { token, user } = await authService.registerUser(req.body);
@@ -31,9 +19,11 @@ async function register(req, res, next) {
     }
 }
 
-/**
- * POST /api/auth/login
- */
+
+
+// Login controller: handles POST /api/auth/login 
+// — passes the body to authService and returns the token + user on success
+
 async function login(req, res, next) {
     try {
         const { token, user } = await authService.loginUser(req.body);
@@ -49,11 +39,9 @@ async function login(req, res, next) {
     }
 }
 
-/**
- * GET /api/auth/me
- * Protected — requireAuth middleware has already verified the JWT and
- * set req.user before this function ever runs.
- */
+// requireAuth already checked the token and set req.user before this runs
+// handles GET /api/auth/me — returns the profile for the authenticated user
+
 async function me(req, res, next) {
     try {
         const { user } = await authService.getUserProfile(req.user.id);

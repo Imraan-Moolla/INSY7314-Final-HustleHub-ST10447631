@@ -11,9 +11,6 @@ const AppError = require('../utils/AppError');
  * out (or throws an AppError with a safe message + status), and knows
  * nothing about req/res/HTTP — that's the controller's job.
  *
- * This is also what makes the logic unit-testable on its own: you can
- * call registerUser({...}) directly in a test without spinning up
- * Express at all.
  */
 
 /**
@@ -75,3 +72,4 @@ async function getUserProfile(userId) {
 }
 
 module.exports = { registerUser, loginUser, getUserProfile };
+

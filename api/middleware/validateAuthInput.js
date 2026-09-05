@@ -1,3 +1,11 @@
+/**
+ * Auth input validation middleware.
+ * validateRegisterInput — checks required fields, types, email format,
+ * password strength (8–72 chars, upper/lower/number), and password match.
+ * validateLoginInput — checks email/password are present strings.
+ * Both normalise email (lowercase, trimmed) before passing control on.
+ */
+
 const validateRegisterInput = (req, res, next) => {
   const { fullName, email, password, confirmPassword } = req.body;
 

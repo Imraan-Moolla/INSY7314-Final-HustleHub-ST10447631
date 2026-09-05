@@ -1,8 +1,3 @@
-/**
- * server.js — HustleHub+ API entry point.
- * INSY7314 POE Part 1 — Secure Foundations.
- */
-
 require('dotenv').config();
 
 const express = require('express');
@@ -19,13 +14,11 @@ const PORT = process.env.PORT || 4000;
 const USE_HTTPS = process.env.USE_HTTPS === 'true';
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 
-/* --- Security middleware: runs before anything else touches the request --- */
-
-// Hides the Express technology-disclosure header so the server stack is not advertised.
+// remove the default header that reveals we're running Express
 app.disable('x-powered-by');
 
-// Sets protective HTTP response headers, including a Content Security Policy
-// that restricts where scripts, styles and connections may come from.
+// Helmet sets security-related response headers, including a CSP that
+// restricts where scripts/styles/connections are allowed to load from
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -44,7 +37,7 @@ app.use(
   })
 );
 
-// Restricts which origins may call this API. The React frontend arrives in Part 2.
+// only allow requests from our own frontend's origin
 app.use(
   cors({
     origin: CLIENT_ORIGIN,
@@ -54,10 +47,8 @@ app.use(
   })
 );
 
-// Parses JSON request bodies. The size limit blunts oversized-payload attacks.
+// parse JSON bodies, capped at 10kb to prevent oversized-payload abuse
 app.use(express.json({ limit: '10kb' }));
-
-/* --- Routes --- */
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({
@@ -68,19 +59,17 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Auth routes get mounted here by Imraan: Done
 app.use('/api/auth', require('./routes/authRoutes'));
 
-/* --- Error handling: must be registered last --- */
-
+// catch-all for unmatched routes
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Route not found.' });
 });
 
+// must be registered after all routes so it can catch errors from any of them
 app.use(errorHandler);
 
-/* --- Server startup: HTTPS when configured, HTTP as a dev fallback --- */
-
+// HTTPS locally when a cert is configured, HTTP as a fallback for quick dev testing
 if (USE_HTTPS) {
   const keyPath = process.env.SSL_KEY_PATH || path.join(__dirname, 'certs', 'localhost-key.pem');
   const certPath = process.env.SSL_CERT_PATH || path.join(__dirname, 'certs', 'localhost-cert.pem');
