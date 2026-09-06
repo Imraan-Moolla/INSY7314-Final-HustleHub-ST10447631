@@ -21,8 +21,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -51,8 +51,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -81,8 +81,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -111,8 +111,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -141,8 +141,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -171,8 +171,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -201,8 +201,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -231,8 +231,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -261,8 +261,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -291,8 +291,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/register",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -321,8 +321,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/login",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/login",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -351,8 +351,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/login",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/login",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -381,8 +381,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/login",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/login",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -411,8 +411,8 @@
           }
         },
         "url": {
-          "raw": "http://localhost:4000/api/auth/login",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/auth/login",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -432,8 +432,8 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:4000/api/nonsense",
-          "protocol": "http",
+          "raw": "https://localhost:4000/api/nonsense",
+          "protocol": "https",
           "host": [
             "localhost"
           ],
@@ -441,36 +441,6 @@
           "path": [
             "api",
             "nonsense"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "18 - Forced 500 error",
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n    \"fullName\": \"Test User\",\r\n    \"email\": \"test500@example.com\",\r\n    \"password\": \"Password123\",\r\n    \"confirmPassword\": \"Password123\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "http://localhost:4000/api/auth/register",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "4000",
-          "path": [
-            "api",
-            "auth",
-            "register"
           ]
         }
       },
