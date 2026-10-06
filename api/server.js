@@ -11,7 +11,6 @@ const errorHandler = require('./middleware/errorHandler');
 const app = express();
 
 const PORT = process.env.PORT || 4000;
-const USE_HTTPS = process.env.USE_HTTPS === 'true';
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 
 // remove the default header that reveals we're running Express
@@ -54,12 +53,15 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
     message: 'HustleHub+ API is running',
-    protocol: USE_HTTPS ? 'HTTPS' : 'HTTP',
+    protocol: 'HTTPS',
     timestamp: new Date().toISOString(),
   });
 });
 
 app.use('/api/auth', require('./routes/authRoutes'));
+
+
+app.get('/api/force-error', () => { throw new Error('demo error'); });
 
 // catch-all for unmatched routes
 app.use((req, res) => {
@@ -69,21 +71,24 @@ app.use((req, res) => {
 // must be registered after all routes so it can catch errors from any of them
 app.use(errorHandler);
 
-// HTTPS locally when a cert is configured, HTTP as a fallback for quick dev testing
-if (USE_HTTPS) {
-  const keyPath = process.env.SSL_KEY_PATH || path.join(__dirname, 'certs', 'localhost-key.pem');
-  const certPath = process.env.SSL_CERT_PATH || path.join(__dirname, 'certs', 'localhost-cert.pem');
+// HTTPS is mandatory: there is no HTTP fallback. If the certificate is
+// missing we stop with a clear message instead of silently serving plain HTTP
+const keyPath = process.env.SSL_KEY_PATH || path.join(__dirname, 'certs', 'localhost-key.pem');
+const certPath = process.env.SSL_CERT_PATH || path.join(__dirname, 'certs', 'localhost-cert.pem');
 
-  const httpsOptions = {
-    key: fs.readFileSync(keyPath),
-    cert: fs.readFileSync(certPath),
-  };
-
-  https.createServer(httpsOptions, app).listen(PORT, () => {
-    console.log(`[server] HustleHub+ API listening on https://localhost:${PORT}`);
-  });
-} else {
-  app.listen(PORT, () => {
-    console.log(`[server] HustleHub+ API listening on http://localhost:${PORT}`);
-  });
+if (!fs.existsSync(keyPath) || !fs.existsSync(certPath)) {
+  console.error('[server] HTTPS certificate not found. This API only runs over HTTPS.');
+  console.error(`[server] Expected key:  ${keyPath}`);
+  console.error(`[server] Expected cert: ${certPath}`);
+  console.error('[server] Generate a certificate (see README setup) and restart.');
+  process.exit(1);
 }
+
+const httpsOptions = {
+  key: fs.readFileSync(keyPath),
+  cert: fs.readFileSync(certPath),
+};
+
+https.createServer(httpsOptions, app).listen(PORT, () => {
+  console.log(`[server] HustleHub+ API listening on https://localhost:${PORT}`);
+});
