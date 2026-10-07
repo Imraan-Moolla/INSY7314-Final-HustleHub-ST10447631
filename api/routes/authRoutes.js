@@ -2,6 +2,7 @@ const express = require('express');
 const { register, login, me } = require('../controllers/authController');
 const { validateRegisterInput, validateLoginInput } = require('../middleware/validateAuthInput');
 const requireAuth = require('../middleware/requireAuth');
+const { loginLimiter, registerLimiter } = require('../middleware/rateLimiter');
 
 /**
  * Auth routes — mounted at /api/auth in server.js.
@@ -13,10 +14,10 @@ const requireAuth = require('../middleware/requireAuth');
 const router = express.Router();
 
 // Validate input, then create the account (register returns 409 on duplicate email).
-router.post('/register', validateRegisterInput, register);
+router.post('/register', registerLimiter, validateRegisterInput, register);
 
 // Validate input, then check credentials (login returns a generic 401 on failure).
-router.post('/login', validateLoginInput, login);
+router.post('/login', loginLimiter, validateLoginInput, login);
 
 // Requires a valid Bearer token; requireAuth verifies the JWT before me runs.
 router.get('/me', requireAuth, me);

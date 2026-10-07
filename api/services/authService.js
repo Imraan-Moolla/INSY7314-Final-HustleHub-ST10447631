@@ -39,6 +39,8 @@ async function registerUser({ fullName, email, password }) {
     return { token, user: user.toJSON() };
 }
 
+const DUMMY_HASH = hashPassword('dummy-password-for-timing-only');
+
 /**
  * Verifies an email/password pair and issues a fresh token on success.
  * Deliberately throws the exact same error for "no such user" and
@@ -49,6 +51,7 @@ async function loginUser({ email, password }) {
     // passwordHash is select:false on the schema, so we must ask for it here
     const user = await User.findOne({ email }).select('+passwordHash');
     if (!user) {
+        await comparePassword(password, await DUMMY_HASH);
         throw new AppError(401, 'Invalid email or password');
     }
 
