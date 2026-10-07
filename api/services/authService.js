@@ -19,20 +19,24 @@ const AppError = require('../utils/AppError');
  * logged in immediately.
  */
 async function registerUser({ fullName, email, password }) {
-    const existingUser = User.findByEmail(email);
-    if (existingUser) {
-        throw new AppError(409, 'An account with this email address already exists');
+    const passwordHash = await hashPassword(password);
+
+    let user;
+    try {
+        // role stays hardcoded for now; we open it up to freelancer in step 5
+        user = await User.create({ fullName, email, passwordHash, role: 'client' });
+    } catch (err) {
+        // 11000 = duplicate key. Relying on the unique index instead of a
+        // find-then-create check avoids a race between two simultaneous signups.
+        if (err.code === 11000) {
+            throw new AppError(409, 'An account with this email address already exists');
+        }
+        throw err;
     }
-
-    const hashedPassword = await hashPassword(password);
-
-    // role is hardcoded — there's no way to self-register as anything
-    // other than 'client' through this endpoint.
-    const user = User.createUser({ fullName, email, hashedPassword, role: 'client' });
 
     const token = generateToken(user);
 
-    return { token, user: User.toSafeUser(user) };
+    return { token, user: user.toJSON() };
 }
 
 /**
@@ -42,19 +46,20 @@ async function registerUser({ fullName, email, password }) {
  * emails are registered.
  */
 async function loginUser({ email, password }) {
-    const user = User.findByEmail(email);
+    // passwordHash is select:false on the schema, so we must ask for it here
+    const user = await User.findOne({ email }).select('+passwordHash');
     if (!user) {
         throw new AppError(401, 'Invalid email or password');
     }
 
-    const passwordMatches = await comparePassword(password, user.password);
+    const passwordMatches = await comparePassword(password, user.passwordHash)
     if (!passwordMatches) {
         throw new AppError(401, 'Invalid email or password');
     }
 
     const token = generateToken(user);
 
-    return { token, user: User.toSafeUser(user) };
+    return { token, user: user.toJSON() };
 }
 
 /**
@@ -63,12 +68,12 @@ async function loginUser({ email, password }) {
  * requireAuth middleware before this ever runs.
  */
 async function getUserProfile(userId) {
-    const user = User.findById(userId);
+    const user = await User.findById(userId);
     if (!user) {
         throw new AppError(404, 'User not found');
     }
 
-    return { user: User.toSafeUser(user) };
+    return { user: user.toJSON() };
 }
 
 module.exports = { registerUser, loginUser, getUserProfile };
