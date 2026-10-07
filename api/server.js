@@ -9,6 +9,7 @@ const path = require('path');
 const errorHandler = require('./middleware/errorHandler');
 const connectDB = require('./config/db');
 const { generalLimiter } = require('./middleware/rateLimiter');
+const sanitizeRequest = require('./middleware/sanitize');
 
 const app = express();
 
@@ -52,6 +53,8 @@ app.use(
 
 // parse JSON bodies, capped at 10kb to prevent oversized-payload abuse
 app.use(express.json({ limit: '10kb' }));
+
+app.use(sanitizeRequest);
 
 app.use('/api', generalLimiter);
 
