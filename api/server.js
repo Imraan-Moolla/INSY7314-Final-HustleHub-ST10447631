@@ -1,7 +1,6 @@
 require('dotenv').config();
 
 const express = require('express');
-const helmet = require('helmet');
 const cors = require('cors');
 const https = require('https');
 const fs = require('fs');
@@ -10,6 +9,7 @@ const errorHandler = require('./middleware/errorHandler');
 const connectDB = require('./config/db');
 const { generalLimiter } = require('./middleware/rateLimiter');
 const sanitizeRequest = require('./middleware/sanitize');
+const { securityHeaders } = require('./config/security');
 
 const app = express();
 
@@ -21,23 +21,7 @@ app.disable('x-powered-by');
 
 // Helmet sets security-related response headers, including a CSP that
 // restricts where scripts/styles/connections are allowed to load from
-app.use(
-  helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:'],
-        connectSrc: ["'self'", CLIENT_ORIGIN],
-        objectSrc: ["'none'"],
-        baseUri: ["'self'"],
-        frameAncestors: ["'none'"],
-      },
-    },
-    crossOriginResourcePolicy: { policy: 'same-site' },
-  })
-);
+app.use(securityHeaders(CLIENT_ORIGIN));
 
 
 
