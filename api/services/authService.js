@@ -18,13 +18,15 @@ const AppError = require('../utils/AppError');
  * password, stores the account, and issues a token so the caller is
  * logged in immediately.
  */
-async function registerUser({ fullName, email, password }) {
+async function registerUser({ fullName, email, password, role = 'client' }) {
+    if (!['client', 'freelancer'].includes(role)) {
+        throw new AppError(400, 'Role must be either client or freelancer');
+    }
     const passwordHash = await hashPassword(password);
 
     let user;
     try {
-        // role stays hardcoded for now; we open it up to freelancer in step 5
-        user = await User.create({ fullName, email, passwordHash, role: 'client' });
+        user = await User.create({ fullName, email, passwordHash, role });
     } catch (err) {
         // 11000 = duplicate key. Relying on the unique index instead of a
         // find-then-create check avoids a race between two simultaneous signups.

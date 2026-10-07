@@ -6,8 +6,12 @@
  * Both normalise email (lowercase, trimmed) before passing control on.
  */
 
+// Roles anyone can pick when signing up. 'admin' is deliberately missing:
+// admin accounts are created only by the seed script.
+const SELF_SERVICE_ROLES = ['client', 'freelancer'];
+
 const validateRegisterInput = (req, res, next) => {
-  const { fullName, email, password, confirmPassword } = req.body;
+  const { fullName, email, password, confirmPassword, role } = req.body;
 
   if (!fullName || !email || !password || !confirmPassword) {
     return res.status(400).json({
@@ -25,6 +29,16 @@ const validateRegisterInput = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: 'Full name, email, and password fields must be text values'
+    });
+  }
+
+
+    // role is optional and defaults to client. Anything else, including
+  // 'admin', is rejected with 400 rather than silently downgraded.
+  if (role !== undefined && !SELF_SERVICE_ROLES.includes(role)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Role must be either client or freelancer'
     });
   }
 
@@ -69,15 +83,18 @@ const validateRegisterInput = (req, res, next) => {
       message: 'Password and confirm password do not match'
     });
   }
-
+  
   req.body = {
     fullName: fullName.trim(),
     email: email.toLowerCase().trim(),
-    password
+    password,
+    role: role || 'client'
   };
 
   next();
 };
+
+
 
 const validateLoginInput = (req, res, next) => {
   const { email, password } = req.body;
