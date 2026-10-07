@@ -12,9 +12,11 @@ function generateToken(user) {
         role: user.role,
     };
 
-    // token expires after 1 hour by default
+    // Algorithm is pinned so the token can't choose how it gets verified.
+    // Short expiry limits how long a leaked token is useful.
     return jwt.sign(payload, process.env.JWT_SECRET, {
-        expiresIn: process.env.JWT_EXPIRES_IN || '1h',
+        algorithm: 'HS256',
+        expiresIn: process.env.JWT_EXPIRES_IN || '15m',
     });
 }
 
@@ -24,7 +26,9 @@ function verifyToken(token) {
         throw new Error('JWT_SECRET environment variable is not defined.');
     }
 
-    return jwt.verify(token, process.env.JWT_SECRET);
+    // Only accept HS256. Without this list, a forged token whose header
+    // claims a different algorithm (the classic "alg: none" attack) is a risk.
+    return jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
 }
 
 module.exports = generateToken;
