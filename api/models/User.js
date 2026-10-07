@@ -1,36 +1,30 @@
-/**
- * User model — Part 1 in-memory store.
- * Just place holder for now untill db implemented part 2**
- */
+const mongoose = require('mongoose');
 
-const users = [];
-let nextId = 1;
+const userSchema = new mongoose.Schema(
+  {
+    fullName: { type: String, required: true, trim: true },
+    // unique builds a database index, so two accounts can never share an email
+    // even if two registrations arrive at the same moment. lowercase stops
+    // Aisha@x.com and aisha@x.com counting as different accounts.
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    // select:false means queries never load the hash unless asked explicitly
+    passwordHash: { type: String, required: true, select: false },
+    role: { type: String, enum: ['client', 'freelancer', 'admin'], default: 'client' },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
 
-function findByEmail(email) {
-    return users.find((u) => u.email === email);
-}
+// Controls what toJSON() returns. This keeps the response shape the same as
+// Part 1 (id, fullName, email, role, createdAt) and guarantees the hash and
+// Mongo internals never leave the server.
+userSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    ret.id = ret._id.toString();
+    delete ret._id;
+    delete ret.__v;
+    delete ret.passwordHash;
+    return ret;
+  },
+});
 
-function findById(id) {
-    return users.find((u) => u.id === id);
-}
-
-function createUser({ fullName, email, hashedPassword, role = 'client' }) {
-    const user = {
-        id: nextId++,
-        fullName,
-        email,
-        password: hashedPassword,
-        role,
-        createdAt: new Date().toISOString(),
-    };
-    users.push(user);
-    return user;
-}
-
-// Strips the password hash before a user object is ever sent in a response.
-function toSafeUser(user) {
-    const { password, ...safeUser } = user;
-    return safeUser;
-}
-
-module.exports = { findByEmail, findById, createUser, toSafeUser };
+module.exports = mongoose.model('User', userSchema);
