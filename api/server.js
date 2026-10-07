@@ -1,13 +1,15 @@
 require('dotenv').config();
 
 const express = require('express');
-const helmet = require('helmet');
 const cors = require('cors');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const errorHandler = require('./middleware/errorHandler');
 const connectDB = require('./config/db');
+const { generalLimiter } = require('./middleware/rateLimiter');
+const sanitizeRequest = require('./middleware/sanitize');
+const { securityHeaders } = require('./config/security');
 
 const app = express();
 
@@ -19,23 +21,7 @@ app.disable('x-powered-by');
 
 // Helmet sets security-related response headers, including a CSP that
 // restricts where scripts/styles/connections are allowed to load from
-app.use(
-  helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:'],
-        connectSrc: ["'self'", CLIENT_ORIGIN],
-        objectSrc: ["'none'"],
-        baseUri: ["'self'"],
-        frameAncestors: ["'none'"],
-      },
-    },
-    crossOriginResourcePolicy: { policy: 'same-site' },
-  })
-);
+app.use(securityHeaders(CLIENT_ORIGIN));
 
 
 
@@ -51,6 +37,10 @@ app.use(
 
 // parse JSON bodies, capped at 10kb to prevent oversized-payload abuse
 app.use(express.json({ limit: '10kb' }));
+
+app.use(sanitizeRequest);
+
+app.use('/api', generalLimiter);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({
