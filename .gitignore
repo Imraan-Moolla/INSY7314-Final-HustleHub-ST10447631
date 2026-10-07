@@ -2,11 +2,15 @@ node_modules/
 **/node_modules/
 .env
 **/.env
+.env.*
+!.env.example
 *.pem
 *.key
 *.crt
 logs/
 *.log
+dist/
+coverage/
 .DS_Store
 Thumbs.db
 .vs/
