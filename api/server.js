@@ -7,6 +7,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const errorHandler = require('./middleware/errorHandler');
+const connectDB = require('./config/db');
 
 const app = express();
 
@@ -35,6 +36,8 @@ app.use(
     crossOriginResourcePolicy: { policy: 'same-site' },
   })
 );
+
+
 
 // only allow requests from our own frontend's origin
 app.use(
@@ -89,6 +92,8 @@ const httpsOptions = {
   cert: fs.readFileSync(certPath),
 };
 
-https.createServer(httpsOptions, app).listen(PORT, () => {
-  console.log(`[server] HustleHub+ API listening on https://localhost:${PORT}`);
+connectDB().then(() => {
+  https.createServer(httpsOptions, app).listen(PORT, () => {
+    console.log(`[server] HustleHub+ API listening on https://localhost:${PORT}`);
+  });
 });
