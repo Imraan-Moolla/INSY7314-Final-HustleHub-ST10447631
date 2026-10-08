@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api } from '../api'
-import { useAuth } from '../auth/useAuth'
-import Alert from '../components/Alert'
-import { LIMITS, ROLES } from '../constants'
-import { errorMessage } from '../utils/errors'
-import { formatDate, formatPrice, freelancerNameOf, getId } from '../utils/format'
+import { api } from '../../api'
+import { useAuth } from '../../auth/useAuth'
+import Alert from '../../components/Alert'
+import { LIMITS, ROLES } from '../../constants'
+import { errorMessage } from '../../utils/errors'
+import { formatDate, formatPrice, freelancerNameOf, getId } from '../../utils/format'
 
 export default function GigDetailPage() {
   const { id } = useParams() // the :id part of /gigs/:id

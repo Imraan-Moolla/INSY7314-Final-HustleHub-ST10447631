@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { api } from '../api'
-import Alert from '../components/Alert'
-import GigCard from '../components/GigCard'
-import { errorMessage } from '../utils/errors'
-import { getId } from '../utils/format'
+﻿import { useEffect, useState } from 'react'
+import { api } from '../../api'
+import Alert from '../../components/Alert'
+import GigCard from '../../components/GigCard'
+import { errorMessage } from '../../utils/errors'
+import { getId } from '../../utils/format'
 
 const PAGE_SIZE = 9
 

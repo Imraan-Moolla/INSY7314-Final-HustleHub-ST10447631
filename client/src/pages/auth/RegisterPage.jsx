@@ -1,11 +1,11 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth/useAuth'
-import { ApiError } from '../api'
-import Alert from '../components/Alert'
-import { isValidEmail, passwordError } from '../utils/validators'
-import { homePathFor } from '../utils/routes'
-import { LIMITS, ROLES } from '../constants'
+import { useAuth } from '../../auth/useAuth'
+import { ApiError } from '../../api'
+import Alert from '../../components/Alert'
+import { isValidEmail, passwordError } from '../../utils/validators'
+import { homePathFor } from '../../utils/routes'
+import { LIMITS, ROLES } from '../../constants'
 
 const INITIAL = {
   fullName: '',
