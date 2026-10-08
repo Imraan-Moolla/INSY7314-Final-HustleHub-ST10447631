@@ -2805,6 +2805,78 @@
           }
         }
       ]
+    },
+    {
+      "name": "99 Rate Limiting",
+      "item": [
+        {
+          "name": "Failed logins until 429",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('rlEmail')) { pm.collectionVariables.set('rlEmail', 'ratelimit.' + Date.now() + '@test.com'); pm.collectionVariables.set('rlAttempts', '0'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const attempts = Number(pm.collectionVariables.get('rlAttempts') || 0) + 1;",
+                  "pm.collectionVariables.set('rlAttempts', String(attempts));",
+                  "if (pm.response.code === 429) {",
+                  "    const j = pm.response.json();",
+                  "    pm.test('429 reached after ' + attempts + ' attempts', () => pm.response.to.have.status(429));",
+                  "    pm.test('429 has success false', () => pm.expect(j.success).to.equal(false));",
+                  "    pm.test('429 message says to try again', () => pm.expect(j.message.toLowerCase()).to.include('try again'));",
+                  "    pm.test('RateLimit headers present', () => { pm.expect(pm.response.headers.has('RateLimit')).to.be.true; pm.expect(pm.response.headers.has('RateLimit-Policy')).to.be.true; });",
+                  "} else if (attempts < 40) {",
+                  "    pm.test('Attempt ' + attempts + ' rejected with 401', () => pm.response.to.have.status(401));",
+                  "    postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "    pm.test('429 arrives within 40 attempts', () => pm.expect.fail('No 429 after 40 failed logins'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{rlEmail}}\",\n  \"password\": \"Wrong1Password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
     }
   ],
   "event": [
