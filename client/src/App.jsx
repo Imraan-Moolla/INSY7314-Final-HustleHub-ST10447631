@@ -11,6 +11,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import { useAuth } from './auth/useAuth'
 import { homePathFor } from './utils/routes'
 import { ROLES } from './constants'
+import MyGigsPage from './pages/MyGigsPage'
 
 function HomeRedirect() {
   const { user } = useAuth()
@@ -44,7 +45,7 @@ export default function App() {
 
           {/* Freelancers only */}
           <Route element={<ProtectedRoute roles={[ROLES.FREELANCER]} />}>
-            <Route path="/my-gigs" element={<ComingSoon title="My gigs" />} />
+            <Route path="/my-gigs" element={<MyGigsPage />} />
             <Route path="/received" element={<ComingSoon title="Bookings received" />} />
             <Route path="/income" element={<ComingSoon title="Income" />} />
           </Route>

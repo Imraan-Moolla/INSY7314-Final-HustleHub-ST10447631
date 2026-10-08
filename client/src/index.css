@@ -351,3 +351,90 @@ textarea:focus {
   margin-bottom: 1rem;
   text-decoration: none;
 }
+
+
+/* My gigs */
+.page-header .btn-primary {
+  margin-top: 0;
+}
+
+.btn-danger {
+  background: transparent;
+  border-color: #f1c4c4;
+  color: var(--danger-text);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+
+.form-card {
+  margin-bottom: 1.25rem;
+}
+
+.form-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.form-actions .btn-primary {
+  margin-top: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gig-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.gig-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.gig-row-info a {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.gig-row-info a:hover {
+  color: var(--primary);
+}
+
+.gig-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.row-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.badge-muted {
+  background: #eef0f4;
+  color: var(--muted);
+}
