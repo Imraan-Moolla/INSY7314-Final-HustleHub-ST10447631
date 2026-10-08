@@ -53,6 +53,12 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', require('./routes/authRoutes'));
 
+app.use('/api/gigs', require('./routes/gigRoutes'));
+app.use('/api/bookings', require('./routes/bookingRoutes'));
+app.use('/api/transactions', require('./routes/transactionRoutes'));
+app.use('/api/income', require('./routes/incomeRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
+
 
 app.get('/api/force-error', () => { throw new Error('demo error'); });
 
