@@ -6,6 +6,7 @@
   --border: #dde3ee;
   --primary: #2f6fed;
   --primary-hover: #2459c4;
+  --primary-soft: #e9f0fe;
   --danger-bg: #fdecec;
   --danger-text: #a12626;
   --success-bg: #e8f6ee;
@@ -141,6 +142,11 @@ textarea {
   background: #fff;
 }
 
+textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
 input:focus,
 select:focus,
 textarea:focus {
@@ -208,7 +214,7 @@ textarea:focus {
   color: var(--text);
 }
 
-.btn-ghost:hover {
+.btn-ghost:hover:not(:disabled) {
   border-color: var(--primary);
   color: var(--primary);
 }
@@ -229,4 +235,119 @@ textarea:focus {
 .alert-success {
   background: var(--success-bg);
   color: var(--success-text);
+}
+
+/* Page header */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Gigs */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.gig-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.gig-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 4px 14px rgba(47, 111, 237, 0.12);
+}
+
+.gig-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.gig-card p {
+  margin: 0;
+}
+
+.gig-card .price {
+  margin-top: auto;
+}
+
+.badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.price {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text);
+  margin: 0;
+}
+
+.meta {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.empty {
+  text-align: center;
+  padding: 2rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* Gig detail */
+.detail-card {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.detail-card .description {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.detail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+  text-decoration: none;
 }

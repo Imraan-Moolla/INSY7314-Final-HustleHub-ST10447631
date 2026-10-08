@@ -3,6 +3,8 @@ import Navbar from './components/Navbar'
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import GigListPage from './pages/GigListPage'
+import GigDetailPage from './pages/GigDetailPage'
 import ComingSoon from './pages/ComingSoon'
 import ForbiddenPage from './pages/ForbiddenPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -31,8 +33,8 @@ export default function App() {
 
           {/* Any logged-in user */}
           <Route element={<ProtectedRoute />}>
-            <Route path="/gigs" element={<ComingSoon title="Browse gigs" />} />
-            <Route path="/gigs/:id" element={<ComingSoon title="Gig details" />} />
+            <Route path="/gigs" element={<GigListPage />} />
+            <Route path="/gigs/:id" element={<GigDetailPage />} />
           </Route>
 
           {/* Clients only */}
