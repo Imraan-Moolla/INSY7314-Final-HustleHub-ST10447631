@@ -29,4 +29,9 @@ function securityHeaders(clientOrigin) {
     return helmet(helmetOptions(clientOrigin));
 }
 
-module.exports = { helmetOptions, securityHeaders };
+function noStore(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    next();
+}
+
+module.exports = { helmetOptions, securityHeaders, noStore };
