@@ -19,7 +19,13 @@ export default function GigListPage() {
       .listGigs(page, PAGE_SIZE)
       .then((data) => {
         if (!ignore) {
-          setResult({ status: 'ready', gigs: data.gigs ?? [], totalPages: data.totalPages ?? 1, error: '' })
+          setResult({
+            status: 'ready',
+            gigs: data.gigs ?? [],
+            // Real API sends pagination.pages; the mocks send totalPages
+            totalPages: data.pagination?.pages ?? data.totalPages ?? 1,
+            error: '',
+          })
         }
       })
       .catch((err) => {

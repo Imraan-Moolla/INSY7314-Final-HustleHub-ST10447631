@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Alert from './Alert'
 import { GIG_CATEGORIES, LIMITS } from '../constants'
 import { errorMessage } from '../utils/errors'
+import { categoryLabel } from '../utils/format'
 
 function toForm(gig) {
   return {
@@ -22,24 +23,25 @@ export default function GigForm({ initialGig, submitLabel, onSubmit, onCancel })
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
-  // Same rules as the backend; the server still checks everything again
+  // Same rules as the backend's validateGigInput.js; the server still checks again
   function validate() {
     const title = form.title.trim()
     const description = form.description.trim()
     const price = Number(form.price)
 
     if (title.length < LIMITS.TITLE_MIN || title.length > LIMITS.TITLE_MAX) {
-      return `Title must be ${LIMITS.TITLE_MIN}-${LIMITS.TITLE_MAX} characters.`
+      return `Title must be between ${LIMITS.TITLE_MIN} and ${LIMITS.TITLE_MAX} characters.`
     }
     if (!description) return 'Description is required.'
     if (description.length > LIMITS.DESCRIPTION_MAX) {
       return `Description must be under ${LIMITS.DESCRIPTION_MAX} characters.`
     }
     if (!GIG_CATEGORIES.includes(form.category)) return 'Please choose a valid category.'
-    if (form.price === '' || !Number.isFinite(price) || price <= 0) {
-      return 'Price must be a number greater than 0.'
+    if (form.price === '' || !Number.isFinite(price)) return 'Price must be a number.'
+    if (price < LIMITS.PRICE_MIN || price > LIMITS.PRICE_MAX) {
+      return `Price must be between ${LIMITS.PRICE_MIN} and ${LIMITS.PRICE_MAX}.`
     }
-    if (price > LIMITS.PRICE_MAX) return `Price can't be more than R${LIMITS.PRICE_MAX}.`
+    if (Number(price.toFixed(2)) !== price) return 'Price can have at most 2 decimal places.'
     return null
   }
 
@@ -87,7 +89,7 @@ export default function GigForm({ initialGig, submitLabel, onSubmit, onCancel })
       <select id="category" name="category" value={form.category} onChange={handleChange}>
         {GIG_CATEGORIES.map((category) => (
           <option key={category} value={category}>
-            {category}
+            {categoryLabel(category)}
           </option>
         ))}
       </select>
@@ -98,7 +100,7 @@ export default function GigForm({ initialGig, submitLabel, onSubmit, onCancel })
         name="price"
         type="number"
         inputMode="decimal"
-        min="1"
+        min={LIMITS.PRICE_MIN}
         step="0.01"
         value={form.price}
         onChange={handleChange}

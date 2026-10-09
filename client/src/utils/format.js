@@ -36,3 +36,9 @@ export function clientNameOf(item) {
 export function gigTitleOf(booking) {
   return booking?.gigTitle ?? booking?.gig?.title ?? 'Gig'
 }
+
+// "design" becomes "Design" for display; the stored value stays lowercase
+export function categoryLabel(value) {
+  const text = String(value ?? '')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
