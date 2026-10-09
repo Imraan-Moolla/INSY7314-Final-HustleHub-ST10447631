@@ -1,10 +1,10 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth/useAuth'
-import { ApiError } from '../api'
-import Alert from '../components/Alert'
-import { isValidEmail } from '../utils/validators'
-import { homePathFor, safeRedirect } from '../utils/routes'
+import { useAuth } from '../../auth/useAuth'
+import { ApiError } from '../../api'
+import Alert from '../../components/Alert'
+import { isValidEmail } from '../../utils/validators'
+import { homePathFor, safeRedirect } from '../../utils/routes'
 
 export default function LoginPage() {
   const { login } = useAuth()

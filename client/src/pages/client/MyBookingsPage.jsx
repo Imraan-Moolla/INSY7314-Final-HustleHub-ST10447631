@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom'
-import { api } from '../api'
-import Alert from '../components/Alert'
-import BookingList from '../components/BookingList'
-import { useApiData } from '../hooks/useApiData'
-import { formatPrice } from '../utils/format'
+﻿import { Link } from 'react-router-dom'
+import { api } from '../../api'
+import Alert from '../../components/Alert'
+import BookingList from '../../components/BookingList'
+import { useApiData } from '../../hooks/useApiData'
+import { formatPrice } from '../../utils/format'
 
 // Defined outside the component so useApiData gets the same function every render.
 // Promise.all runs both requests at once and waits for both.

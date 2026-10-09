@@ -1,17 +1,19 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import GigListPage from './pages/GigListPage'
-import GigDetailPage from './pages/GigDetailPage'
-import ComingSoon from './pages/ComingSoon'
-import ForbiddenPage from './pages/ForbiddenPage'
-import NotFoundPage from './pages/NotFoundPage'
+import LoginPage from './pages/auth/LoginPage'
+import RegisterPage from './pages/auth/RegisterPage'
+import GigListPage from './pages/gigs/GigListPage'
+import GigDetailPage from './pages/gigs/GigDetailPage'
+import MyBookingsPage from './pages/client/MyBookingsPage'
+import MyGigsPage from './pages/freelancer/MyGigsPage'
+import ReceivedBookingsPage from './pages/freelancer/ReceivedBookingsPage'
+import IncomePage from './pages/freelancer/IncomePage'
+import ForbiddenPage from './pages/errors/ForbiddenPage'
+import NotFoundPage from './pages/errors/NotFoundPage'
 import { useAuth } from './auth/useAuth'
 import { homePathFor } from './utils/routes'
 import { ROLES } from './constants'
-import MyGigsPage from './pages/MyGigsPage'
 
 function HomeRedirect() {
   const { user } = useAuth()
@@ -40,14 +42,14 @@ export default function App() {
 
           {/* Clients only */}
           <Route element={<ProtectedRoute roles={[ROLES.CLIENT]} />}>
-            <Route path="/bookings" element={<ComingSoon title="My bookings" />} />
+            <Route path="/bookings" element={<MyBookingsPage />} />
           </Route>
 
           {/* Freelancers only */}
           <Route element={<ProtectedRoute roles={[ROLES.FREELANCER]} />}>
             <Route path="/my-gigs" element={<MyGigsPage />} />
-            <Route path="/received" element={<ComingSoon title="Bookings received" />} />
-            <Route path="/income" element={<ComingSoon title="Income" />} />
+            <Route path="/received" element={<ReceivedBookingsPage />} />
+            <Route path="/income" element={<IncomePage />} />
           </Route>
 
           <Route path="/forbidden" element={<ForbiddenPage />} />

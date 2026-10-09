@@ -11,10 +11,28 @@ export function formatDate(value) {
   return date.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+// "2026-10" becomes "Oct 2026"
+export function formatMonth(value) {
+  const [year, month] = String(value).split('-').map(Number)
+  if (!year || !month) return String(value)
+  return new Date(year, month - 1, 1).toLocaleDateString('en-ZA', { month: 'short', year: 'numeric' })
+}
+
 // Mocks use "id"; MongoDB documents may come back with "_id"
 export const getId = (item) => item?.id ?? item?._id
 
-// Mocks send freelancerName; the real API may send a populated freelancer object
+// A field may hold just an ID, or a full populated object; this returns the ID either way
+export const refId = (value) => (value && typeof value === 'object' ? getId(value) : value)
+
+// Names and titles can arrive flat (mocks) or inside populated objects (real API)
 export function freelancerNameOf(item) {
   return item?.freelancerName ?? item?.freelancer?.fullName ?? 'Freelancer'
+}
+
+export function clientNameOf(item) {
+  return item?.clientName ?? item?.client?.fullName ?? 'Client'
+}
+
+export function gigTitleOf(booking) {
+  return booking?.gigTitle ?? booking?.gig?.title ?? 'Gig'
 }
