@@ -8,7 +8,9 @@
     "dev": "node --watch server.js",
     "seed:admin": "node scripts/seedAdmin.js",
     "test:api": "newman run ../postman/hustlehub-part2.postman_collection.json -e ../postman/hustlehub-local.postman_environment.json --insecure --folder \"01 Auth - Register\" --folder \"02 Auth - Login\" --folder \"03 Auth - Me\" --folder \"04 Security\" -r cli,htmlextra --reporter-htmlextra-export ../postman/reports/newman-report.html",
-    "test:api:ratelimit": "newman run ../postman/hustlehub-part2.postman_collection.json -e ../postman/hustlehub-local.postman_environment.json --insecure --folder \"99 Rate Limiting\" -r cli,htmlextra --reporter-htmlextra-export ../postman/reports/newman-ratelimit-report.html"
+    "test:api:ratelimit": "newman run ../postman/hustlehub-part2.postman_collection.json -e ../postman/hustlehub-local.postman_environment.json --insecure --folder \"99 Rate Limiting\" -r cli,htmlextra --reporter-htmlextra-export ../postman/reports/newman-ratelimit-report.html",
+    "audit": "npm audit",
+    "audit:prod": "npm audit --omit=dev"
   },
   "keywords": [
     "insy7314",
