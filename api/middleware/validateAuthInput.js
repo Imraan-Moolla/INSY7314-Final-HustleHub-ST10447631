@@ -11,7 +11,7 @@
 const SELF_SERVICE_ROLES = ['client', 'freelancer'];
 
 const validateRegisterInput = (req, res, next) => {
-  const { fullName, email, password, confirmPassword, role } = req.body;
+  const { fullName, email, password, confirmPassword, role } = req.body || {};
 
   if (!fullName || !email || !password || !confirmPassword) {
     return res.status(400).json({
@@ -97,7 +97,7 @@ const validateRegisterInput = (req, res, next) => {
 
 
 const validateLoginInput = (req, res, next) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
 
   if (!email || !password) {
     return res.status(400).json({
