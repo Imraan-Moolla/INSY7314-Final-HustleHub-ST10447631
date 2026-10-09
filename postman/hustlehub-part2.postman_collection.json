@@ -895,7 +895,8 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
                   "pm.test('Correct email', () => pm.expect(j.user.email).to.equal(pm.collectionVariables.get('clientEmail')));",
-                  "pm.test('Correct role', () => pm.expect(j.user.role).to.equal('client'));"
+                  "pm.test('Correct role', () => pm.expect(j.user.role).to.equal('client'));",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store'));"
                 ]
               }
             }
@@ -1187,6 +1188,7 @@
                   "pm.test('HSTS present', () => pm.expect(pm.response.headers.get('Strict-Transport-Security')).to.include('max-age='));",
                   "pm.test('Referrer-Policy present', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.be.a('string').and.not.empty);",
                   "pm.test('X-Content-Type-Options nosniff', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.equal('nosniff'));",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store'));",
                   "pm.test('Framing blocked', () => pm.expect(Boolean(pm.response.headers.get('X-Frame-Options')) || csp.includes('frame-ancestors')).to.be.true);",
                   "pm.test('X-Powered-By absent', () => pm.expect(pm.response.headers.has('X-Powered-By')).to.be.false);"
                 ]
