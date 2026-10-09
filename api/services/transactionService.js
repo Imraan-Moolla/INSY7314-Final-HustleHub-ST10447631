@@ -1,4 +1,26 @@
-// transaction service: business logic. No req/res in here.
+/**
+ * Transaction service.
+ * getMyTransactions - the caller's own transactions only.
+ * A client sees transactions where they paid; a freelancer sees transactions
+ * where they earned. The filter always uses the caller's id from the token.
+ * Takes plain data and throws AppError. Knows nothing about req/res.
+ */
 
-module.exports = {};
+const Transaction = require('../models/Transaction');
+const AppError = require('../utils/AppError');
 
+async function getMyTransactions({ userId, role }) {
+  let filter;
+  if (role === 'client') filter = { client: userId };
+  else if (role === 'freelancer') filter = { freelancer: userId };
+  else throw new AppError(403, 'You do not have permission to do this');
+
+  // gigTitle comes from the booking snapshot, so it survives gig deletion.
+  const transactions = await Transaction.find(filter)
+    .sort({ createdAt: -1 })
+    .populate('booking', 'gigTitle');
+
+  return { transactions };
+}
+
+module.exports = { getMyTransactions };
