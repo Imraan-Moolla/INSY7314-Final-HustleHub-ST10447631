@@ -1426,7 +1426,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1474,7 +1474,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1518,7 +1518,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1566,7 +1566,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"ab\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"ab\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1614,7 +1614,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": -5\n}",
+              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": -5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1714,7 +1714,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Spoofed owner {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750,\n  \"freelancer\": \"{{freelancer2Id}}\"\n}",
+              "raw": "{\n  \"title\": \"Spoofed owner {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750,\n  \"freelancer\": \"{{freelancer2Id}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1736,7 +1736,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test('Paginated shape', () => { pm.expect(j.gigs).to.be.an('array'); ['page', 'limit', 'total', 'totalPages'].forEach((k) => pm.expect(j[k]).to.be.a('number')); });",
+                  "pm.test('Paginated shape', () => { pm.expect(j.gigs).to.be.an('array'); ['page', 'limit', 'total', 'pages'].forEach((k) => pm.expect(j.pagination[k]).to.be.a('number')); });",
                   "pm.test('Only active gigs', () => j.gigs.forEach((g) => pm.expect(g.isActive).to.not.equal(false)));"
                 ]
               }
@@ -1774,7 +1774,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test('Limit capped at 50', () => { pm.expect(j.limit).to.be.at.most(50); pm.expect(j.gigs.length).to.be.at.most(50); });"
+                  "pm.test('Limit capped at 50', () => { pm.expect(j.pagination.limit).to.be.at.most(50); pm.expect(j.gigs.length).to.be.at.most(50); });"
                 ]
               }
             }
@@ -1992,7 +1992,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Hijacked title\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Hijacked title\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2079,7 +2079,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Updated logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Updated logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
