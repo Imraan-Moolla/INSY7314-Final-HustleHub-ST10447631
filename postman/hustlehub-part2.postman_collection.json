@@ -3100,6 +3100,37 @@
       "name": "08 Admin",
       "item": [
         {
+          "name": "Admin route without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Client cannot list users",
           "event": [
             {
@@ -3164,6 +3195,43 @@
               "path": [
                 "admin",
                 "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Freelancer cannot delete a gig as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancer2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gigs/{{spareGigId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gigs",
+                "{{spareGigId}}"
               ]
             },
             "auth": {
@@ -3239,7 +3307,10 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
                   "pm.test('Users array returned', () => pm.expect(j.users).to.be.an('array').that.is.not.empty);",
-                  "pm.test('No password fields', () => j.users.forEach((u) => { pm.expect(u).to.not.have.property('password'); pm.expect(u).to.not.have.property('passwordHash'); }));"
+                  "pm.test('Count matches users', () => pm.expect(j.count).to.equal(j.users.length));",
+                  "pm.test('Users use id, not _id', () => j.users.forEach((u) => { pm.expect(u.id).to.be.a('string').and.not.empty; pm.expect(u).to.not.have.property('_id'); pm.expect(u).to.not.have.property('__v'); }));",
+                  "pm.test('No password fields', () => j.users.forEach((u) => { pm.expect(u).to.not.have.property('password'); pm.expect(u).to.not.have.property('passwordHash'); }));",
+                  "pm.test('Includes the test client', () => pm.expect(j.users.map((u) => u.id)).to.include(pm.collectionVariables.get('clientId')));"
                 ]
               }
             }
@@ -3305,6 +3376,116 @@
           }
         },
         {
+          "name": "Admin cannot use own transactions route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "mine"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Admin delete with malformed gig id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gigs/not-a-valid-id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gigs",
+                "not-a-valid-id"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Admin delete gig that does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gigs/000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gigs",
+                "000000000000000000000000"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Admin deletes a gig",
           "event": [
             {
@@ -3312,7 +3493,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Success response', () => pm.expect(pm.response.json().success).to.equal(true));"
                 ]
               }
             }
