@@ -2,6 +2,9 @@
 
 const User = require('../models/User');
 
+const Gig = require('../models/Gig');
+const AppError = require('../utils/AppError');
+
 // Returns every user for the admin panel. passwordHash is select:false on the
 // schema, so it is never loaded here, and toJSON() strips it again on the way
 // out (two layers, so one mistake can't leak a hash).
@@ -12,5 +15,15 @@ async function listUsers() {
   return User.find().sort({ createdAt: -1 }).limit(100);
 }
 
-module.exports = { listUsers };
+// Admin moderation: delete ANY gig, regardless of owner. Deliberately no
+// freelancer filter here (unlike gigService.deleteGig). The admin role is
+// enforced by router.use(...) in adminRoutes, not in this function.
+// Past bookings keep their gigTitle snapshot, so history survives.
+async function deleteGig(gigId) {
+  const gig = await Gig.findByIdAndDelete(gigId);
+  if (!gig) throw new AppError(404, 'Gig not found');
+}
+
+module.exports = { listUsers, deleteGig };
+
 
