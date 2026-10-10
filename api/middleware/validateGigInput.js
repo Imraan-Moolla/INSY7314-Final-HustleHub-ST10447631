@@ -13,6 +13,9 @@ const { GIG_CATEGORIES } = require('../models/Gig');
 const MAX_PRICE = 1000000;
 const MAX_LIMIT = 50;
 
+// Stops absurd page numbers turning into a huge skip() value in the query.
+const MAX_PAGE = 10000;
+
 // Returns an error message for the first invalid field, or null if all are fine.
 // Only checks fields that are present, so create and update can share it.
 function checkGigFields({ title, description, category, price, isActive }) {
@@ -116,8 +119,8 @@ const validateGigQuery = (req, res, next) => {
 
   const pageNum = parseInt(page, 10);
   const limitNum = parseInt(limit, 10);
-
-  if (pageNum < 1 || limitNum < 1) {
+  
+  if (pageNum < 1 || limitNum < 1 || pageNum > MAX_PAGE) {
     return res.status(400).json({
       success: false,
       message: 'Page and limit must be positive whole numbers'
