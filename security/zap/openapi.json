@@ -106,12 +106,6 @@
         "responses": { "200": { "description": "API is running" } }
       }
     },
-    "/api/force-error": {
-      "get": {
-        "summary": "Demo route that throws an unhandled error",
-        "responses": { "500": { "description": "Generic error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } } }
-      }
-    },
     "/api/auth/register": {
       "post": {
         "summary": "Register a client or freelancer",
