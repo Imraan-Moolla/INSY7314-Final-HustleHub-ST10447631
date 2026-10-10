@@ -9,12 +9,17 @@ async function listUsers(req, res) {
   res.json({ success: true, count: users.length, users });
 }
 
+async function listTransactions(req, res) {
+  const transactions = await adminService.listTransactions();
+  res.json({ success: true, count: transactions.length, transactions });
+}
+
 
 async function deleteGig(req, res) {
   await adminService.deleteGig(req.params.id);
   res.json({ success: true, message: 'Gig deleted successfully' });
 }
 
-module.exports = { listUsers, deleteGig };
+module.exports = { listUsers, listTransactions, deleteGig };
 
 

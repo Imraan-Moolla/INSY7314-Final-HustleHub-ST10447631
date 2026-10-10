@@ -13,6 +13,8 @@ router.use(requireAuth, requireRole('admin'));
 // auth is needed. Add the route here, don't create a second router.
 router.get('/users', adminController.listUsers);
 
+router.get('/transactions', adminController.listTransactions);
+
 // Reuses LF's ID check so a malformed id gets a 400, not a Mongoose error.
 router.delete('/gigs/:id', validateGigId, adminController.deleteGig);
 

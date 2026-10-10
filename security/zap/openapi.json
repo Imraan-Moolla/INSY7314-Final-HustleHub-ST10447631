@@ -106,12 +106,6 @@
         "responses": { "200": { "description": "API is running" } }
       }
     },
-    "/api/force-error": {
-      "get": {
-        "summary": "Demo route that throws an unhandled error",
-        "responses": { "500": { "description": "Generic error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } } }
-      }
-    },
     "/api/auth/register": {
       "post": {
         "summary": "Register a client or freelancer",
@@ -253,6 +247,17 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/admin/transactions": {
+      "get": {
+        "summary": "All transactions, newest first (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "All transactions with booking gigTitle and client and freelancer fullName" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
         }
       }
     }

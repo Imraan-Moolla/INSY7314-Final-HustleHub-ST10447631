@@ -62,8 +62,6 @@ app.use('/api/income', require('./routes/incomeRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 
 
-app.get('/api/force-error', () => { throw new Error('demo error'); });
-
 // catch-all for unmatched routes
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Route not found.' });
