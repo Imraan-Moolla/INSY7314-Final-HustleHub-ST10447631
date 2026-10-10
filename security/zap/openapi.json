@@ -249,6 +249,17 @@
           "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
+    },
+    "/api/admin/transactions": {
+      "get": {
+        "summary": "All transactions, newest first (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "All transactions with booking gigTitle and client and freelancer fullName" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
     }
   }
 }
