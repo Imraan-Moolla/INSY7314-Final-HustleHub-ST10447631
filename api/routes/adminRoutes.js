@@ -1,6 +1,7 @@
 const express = require('express');
 const requireAuth = require('../middleware/requireAuth');
 const requireRole = require('../middleware/requireRole');
+const { validateGigId } = require('../middleware/validateGigInput');
 const adminController = require('../controllers/adminController');
 const router = express.Router();
 
@@ -11,6 +12,9 @@ router.use(requireAuth, requireRole('admin'));
 // GET /api/admin/users: guarded by the router.use(...) above, so no per-route
 // auth is needed. Add the route here, don't create a second router.
 router.get('/users', adminController.listUsers);
+
+// Reuses LF's ID check so a malformed id gets a 400, not a Mongoose error.
+router.delete('/gigs/:id', validateGigId, adminController.deleteGig);
 
 module.exports = router;
 
