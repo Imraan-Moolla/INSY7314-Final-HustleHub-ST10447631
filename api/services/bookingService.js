@@ -47,9 +47,11 @@ async function createBooking({ clientId, gigId, notes }) {
   }
 }
 
-// Filters by the caller's id only, so users can't see each other's bookings.
+// Filters by the caller's id only, so users can't see each other's bookings.n
 async function getMyBookings(clientId) {
-  const bookings = await Booking.find({ client: clientId }).sort({ createdAt: -1 });
+  const bookings = await Booking.find({ client: clientId })
+  .sort({ createdAt: -1 })
+  .populate('freelancer', 'fullName');
   return { bookings };
 }
 
