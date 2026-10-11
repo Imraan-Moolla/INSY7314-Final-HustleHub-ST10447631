@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ROLES } from '../constants'
+import Icon from './Icon'
 
 const LINKS = {
   [ROLES.CLIENT]: [
@@ -29,6 +30,9 @@ export default function Navbar() {
     <header className="navbar">
       <div className="navbar-inner">
         <Link to="/" className="brand">
+          <span className="brand-mark">
+            <Icon name="briefcase" size={18} />
+          </span>
           HustleHub<span>+</span>
         </Link>
 

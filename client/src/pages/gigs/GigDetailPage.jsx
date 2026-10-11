@@ -3,9 +3,11 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import { useAuth } from '../../auth/useAuth'
 import Alert from '../../components/Alert'
+import Icon from '../../components/Icon'
 import { LIMITS, ROLES } from '../../constants'
 import { errorMessage } from '../../utils/errors'
-import { formatDate, formatPrice, freelancerNameOf, getId } from '../../utils/format'
+import { categoryLabel, formatDate, formatPrice, freelancerNameOf, getId } from '../../utils/format'
+import { categoryIconName, categoryKey } from '../../utils/categories'
 
 export default function GigDetailPage() {
   const { id } = useParams() // the :id part of /gigs/:id
@@ -64,7 +66,7 @@ export default function GigDetailPage() {
     return (
       <section className="detail-card">
         <Link to="/gigs" className="back-link">
-          ← Back to gigs
+          <Icon name="arrowLeft" size={16} /> Back to gigs
         </Link>
         <Alert>{error}</Alert>
       </section>
@@ -74,62 +76,90 @@ export default function GigDetailPage() {
   const ownerId = typeof gig.freelancer === 'object' ? getId(gig.freelancer) : gig.freelancer
   const isOwner = user?.id === ownerId
   const isClient = user?.role === ROLES.CLIENT
+  const key = categoryKey(gig.category)
 
   return (
     <section className="detail-card">
       <Link to="/gigs" className="back-link">
-        ← Back to gigs
+        <Icon name="arrowLeft" size={16} /> Back to gigs
       </Link>
 
-      <article className="card">
-        <span className="badge">{gig.category}</span>
-        <h1>{gig.title}</h1>
-        <p className="meta">
-          by {freelancerNameOf(gig)} · listed {formatDate(gig.createdAt)}
-        </p>
-
-        <p className="description">{gig.description}</p>
-
-        <div className="detail-footer">
-          <p className="price">{formatPrice(gig.price)}</p>
-
-          {isOwner && (
-            <Link to="/my-gigs" className="btn btn-ghost">
-              Manage in My gigs
-            </Link>
-          )}
-          {!isOwner && !isClient && <p className="muted small">Only clients can book gigs.</p>}
+      <article className="card detail">
+        <div className={`detail-cover cover-${key}`}>
+          <span className="cover-icon">
+            <Icon name={categoryIconName(gig.category)} size={56} />
+          </span>
         </div>
 
-        {isClient && confirmation && (
-          <Alert type="success">
-            Booking confirmed. {formatPrice(confirmation.transaction?.amount ?? gig.price)} has been recorded as a
-            simulated payment. <Link to="/bookings">View my bookings</Link>
-          </Alert>
-        )}
+        <div className="detail-body">
+          <span className="badge">{gig.category}</span>
+          <h1>{gig.title}</h1>
+          <p className="meta">
+            by {freelancerNameOf(gig)} · listed {formatDate(gig.createdAt)}
+          </p>
 
-        {isClient && !confirmation && (
-          <form onSubmit={handleBook} noValidate>
-            <label htmlFor="notes">Notes for the freelancer (optional)</label>
-            <textarea
-              id="notes"
-              name="notes"
-              maxLength={LIMITS.NOTES_MAX}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Anything they should know before starting?"
-            />
-            <p className="hint">
-              {notes.length}/{LIMITS.NOTES_MAX} characters
-            </p>
+          <div className="chips">
+            <div className="chip">
+              <Icon name="tag" size={20} />
+              {categoryLabel(gig.category)}
+            </div>
+            <div className="chip">
+              <Icon name="user" size={20} />
+              {freelancerNameOf(gig)}
+            </div>
+            <div className="chip">
+              <Icon name="calendar" size={20} />
+              {formatDate(gig.createdAt)}
+            </div>
+          </div>
 
-            <Alert>{bookingError}</Alert>
+          <h2 className="section-title">About this gig</h2>
+          <p className="description">{gig.description}</p>
 
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Booking…' : `Book for ${formatPrice(gig.price)}`}
-            </button>
-          </form>
-        )}
+          <div className="detail-footer">
+            <div>
+              <p className="meta">Price</p>
+              <p className="price">{formatPrice(gig.price)}</p>
+            </div>
+
+            {isOwner && (
+              <Link to="/my-gigs" className="btn btn-ghost">
+                Manage in My gigs
+              </Link>
+            )}
+            {!isOwner && !isClient && <p className="muted small">Only clients can book gigs.</p>}
+          </div>
+
+          {isClient && confirmation && (
+            <Alert type="success">
+              Booking confirmed. {formatPrice(confirmation.transaction?.amount ?? gig.price)} has been recorded as a
+              simulated payment. <Link to="/bookings">View my bookings</Link>
+            </Alert>
+          )}
+
+          {isClient && !confirmation && (
+            <form onSubmit={handleBook} noValidate className="booking-form">
+              <label htmlFor="notes">Notes for the freelancer (optional)</label>
+              <textarea
+                id="notes"
+                name="notes"
+                maxLength={LIMITS.NOTES_MAX}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Anything they should know before starting?"
+              />
+              <p className="hint">
+                {notes.length}/{LIMITS.NOTES_MAX} characters
+              </p>
+
+              <Alert>{bookingError}</Alert>
+
+              <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+                {submitting ? 'Booking…' : `Book for ${formatPrice(gig.price)}`}
+              </button>
+            </form>
+          )}
+        </div>
       </article>
     </section>
   )
