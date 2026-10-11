@@ -17,6 +17,31 @@ export function AuthProvider({ children }) {
     onUnauthorized(logout)
   }, [logout])
 
+  // On page load, ask the server who this token really belongs to, and use
+  // that instead of whatever is in sessionStorage. If someone edits the stored
+  // role, the UI corrects itself. A bad or expired token gets a 401, which
+  // logs them out through the handler above.
+  useEffect(() => {
+    const session = loadSession()
+    if (!session?.token) return undefined
+
+    let ignore = false
+    api
+      .me()
+      .then((data) => {
+        if (ignore || !data?.user) return
+        saveSession({ token: session.token, user: data.user })
+        setUser(data.user)
+      })
+      .catch(() => {
+        // Network errors keep the current session; 401s are handled above
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [])
+
   const startSession = useCallback((data) => {
     saveSession({ token: data.token, user: data.user })
     setUser(data.user)
