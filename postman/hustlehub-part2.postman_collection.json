@@ -895,7 +895,8 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
                   "pm.test('Correct email', () => pm.expect(j.user.email).to.equal(pm.collectionVariables.get('clientEmail')));",
-                  "pm.test('Correct role', () => pm.expect(j.user.role).to.equal('client'));"
+                  "pm.test('Correct role', () => pm.expect(j.user.role).to.equal('client'));",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store'));"
                 ]
               }
             }
@@ -1187,6 +1188,7 @@
                   "pm.test('HSTS present', () => pm.expect(pm.response.headers.get('Strict-Transport-Security')).to.include('max-age='));",
                   "pm.test('Referrer-Policy present', () => pm.expect(pm.response.headers.get('Referrer-Policy')).to.be.a('string').and.not.empty);",
                   "pm.test('X-Content-Type-Options nosniff', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.equal('nosniff'));",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store'));",
                   "pm.test('Framing blocked', () => pm.expect(Boolean(pm.response.headers.get('X-Frame-Options')) || csp.includes('frame-ancestors')).to.be.true);",
                   "pm.test('X-Powered-By absent', () => pm.expect(pm.response.headers.has('X-Powered-By')).to.be.false);"
                 ]
@@ -1426,7 +1428,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1474,7 +1476,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1518,7 +1520,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1566,7 +1568,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"ab\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"ab\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1614,7 +1616,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": -5\n}",
+              "raw": "{\n  \"title\": \"Logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": -5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1714,7 +1716,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Spoofed owner {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750,\n  \"freelancer\": \"{{freelancer2Id}}\"\n}",
+              "raw": "{\n  \"title\": \"Spoofed owner {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750,\n  \"freelancer\": \"{{freelancer2Id}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1736,7 +1738,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test('Paginated shape', () => { pm.expect(j.gigs).to.be.an('array'); ['page', 'limit', 'total', 'totalPages'].forEach((k) => pm.expect(j[k]).to.be.a('number')); });",
+                  "pm.test('Paginated shape', () => { pm.expect(j.gigs).to.be.an('array'); ['page', 'limit', 'total', 'pages'].forEach((k) => pm.expect(j.pagination[k]).to.be.a('number')); });",
                   "pm.test('Only active gigs', () => j.gigs.forEach((g) => pm.expect(g.isActive).to.not.equal(false)));"
                 ]
               }
@@ -1774,7 +1776,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test('Limit capped at 50', () => { pm.expect(j.limit).to.be.at.most(50); pm.expect(j.gigs.length).to.be.at.most(50); });"
+                  "pm.test('Limit capped at 50', () => { pm.expect(j.pagination.limit).to.be.at.most(50); pm.expect(j.gigs.length).to.be.at.most(50); });"
                 ]
               }
             }
@@ -1992,7 +1994,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Hijacked title\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Hijacked title\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2079,7 +2081,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Updated logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"Design\",\n  \"price\": 750\n}",
+              "raw": "{\n  \"title\": \"Updated logo design {{runId}}\",\n  \"description\": \"A clean, modern logo with two revisions.\",\n  \"category\": \"design\",\n  \"price\": 750\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2107,8 +2109,13 @@
                   "pm.test('Status is 201', () => pm.response.to.have.status(201));",
                   "const idOf = (o) => (o && typeof o === 'object') ? String(o.id || o._id || '') : String(o || '');",
                   "const j = pm.response.json();",
+                  "pm.test('Success response', () => pm.expect(j.success).to.equal(true));",
+                  "pm.test('Booking uses id, not _id', () => { pm.expect(j.booking.id).to.be.a('string').and.not.empty; pm.expect(j.booking).to.not.have.property('_id'); });",
+                  "pm.test('Booking is confirmed for the gig', () => { pm.expect(j.booking.status).to.equal('confirmed'); pm.expect(idOf(j.booking.gig)).to.equal(pm.collectionVariables.get('gigId')); pm.expect(j.booking.notes).to.equal('Please use blue.'); });",
+                  "pm.test('Client comes from the token, freelancer from the gig', () => { pm.expect(idOf(j.booking.client)).to.equal(pm.collectionVariables.get('clientId')); pm.expect(idOf(j.booking.freelancer)).to.equal(pm.collectionVariables.get('freelancerId')); });",
                   "pm.test('Amount comes from the gig, not the request', () => pm.expect(Number(j.transaction.amount)).to.equal(Number(pm.collectionVariables.get('gigPrice'))));",
-                  "pm.test('Gig title snapshot stored', () => pm.expect(j.booking.gigTitle).to.be.a('string').and.not.empty);",
+                  "pm.test('Transaction is completed in ZAR for this booking', () => { pm.expect(j.transaction.currency).to.equal('ZAR'); pm.expect(j.transaction.status).to.equal('completed'); pm.expect(idOf(j.transaction.booking)).to.equal(idOf(j.booking)); pm.expect(idOf(j.transaction.client)).to.equal(pm.collectionVariables.get('clientId')); pm.expect(idOf(j.transaction.freelancer)).to.equal(pm.collectionVariables.get('freelancerId')); });",
+                  "pm.test('Gig title snapshot stored', () => pm.expect(j.booking.gigTitle).to.be.a('string').and.include('Updated logo design'));",
                   "pm.collectionVariables.set('bookingId', idOf(j.booking));",
                   "pm.collectionVariables.set('transactionId', idOf(j.transaction));"
                 ]
@@ -2138,7 +2145,51 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"gigId\": \"{{gigId}}\",\n  \"notes\": \"Please use blue.\",\n  \"price\": 1,\n  \"amount\": 1\n}",
+              "raw": "{\n  \"gigId\": \"{{gigId}}\",\n  \"notes\": \"Please use blue.\",\n  \"price\": 1,\n  \"amount\": 1,\n  \"client\": \"{{freelancer2Id}}\",\n  \"freelancer\": \"{{freelancer2Id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Book without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{gigId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2247,6 +2298,307 @@
           }
         },
         {
+          "name": "Book with operator object as gig id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": { \"$ne\": null }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Book a gig that does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"000000000000000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Book with notes over 500 characters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('longNotes', 'a'.repeat(501));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{gigId}}\",\n  \"notes\": \"{{longNotes}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Freelancer creates a gig to deactivate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const idOf = (o) => (o && typeof o === 'object') ? String(o.id || o._id || '') : String(o || '');",
+                  "pm.collectionVariables.set('inactiveGigId', idOf(pm.response.json().gig));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gigs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gigs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Inactive gig {{runId}}\",\n  \"description\": \"A gig that will be switched off.\",\n  \"category\": \"writing\",\n  \"price\": 300\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Owner deactivates the gig",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Gig is inactive', () => pm.expect(pm.response.json().gig.isActive).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gigs/{{inactiveGigId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gigs",
+                "{{inactiveGigId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Client cannot book an inactive gig",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{inactiveGigId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Client sees own booking",
           "event": [
             {
@@ -2256,7 +2608,10 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const idOf = (o) => (o && typeof o === 'object') ? String(o.id || o._id || '') : String(o || '');",
-                  "pm.test('Contains booking', () => pm.expect(pm.response.json().bookings.map(idOf)).to.include(pm.collectionVariables.get('bookingId')));"
+                  "const bookings = pm.response.json().bookings;",
+                  "pm.test('Contains booking', () => pm.expect(bookings.map(idOf)).to.include(pm.collectionVariables.get('bookingId')));",
+                  "pm.test('Only own bookings', () => bookings.forEach((b) => pm.expect(idOf(b.client)).to.equal(pm.collectionVariables.get('clientId'))));",
+                  "pm.test('Newest first', () => { for (let i = 1; i < bookings.length; i++) pm.expect(new Date(bookings[i - 1].createdAt) >= new Date(bookings[i].createdAt)).to.be.true; });"
                 ]
               }
             }
@@ -2285,16 +2640,14 @@
           }
         },
         {
-          "name": "Freelancer sees received booking",
+          "name": "Freelancer cannot view client bookings",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "const idOf = (o) => (o && typeof o === 'object') ? String(o.id || o._id || '') : String(o || '');",
-                  "pm.test('Contains booking', () => pm.expect(pm.response.json().bookings.map(idOf)).to.include(pm.collectionVariables.get('bookingId')));"
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -2305,6 +2658,84 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{freelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "mine"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Freelancer sees received booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const idOf = (o) => (o && typeof o === 'object') ? String(o.id || o._id || '') : String(o || '');",
+                  "const bookings = pm.response.json().bookings;",
+                  "pm.test('Contains booking', () => pm.expect(bookings.map(idOf)).to.include(pm.collectionVariables.get('bookingId')));",
+                  "pm.test('Only bookings on own gigs', () => bookings.forEach((b) => pm.expect(idOf(b.freelancer)).to.equal(pm.collectionVariables.get('freelancerId'))));",
+                  "pm.test('Client shown by name only', () => bookings.forEach((b) => { pm.expect(b.client).to.be.an('object'); pm.expect(b.client.fullName).to.be.a('string'); pm.expect(b.client).to.not.have.property('email'); }));",
+                  "pm.test('No client email anywhere in the response', () => { pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('clientEmail')); pm.expect(pm.response.text()).to.not.match(/\"email\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "received"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Client cannot view received bookings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clientToken}}"
               }
             ],
             "url": {
@@ -2370,7 +2801,10 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const idOf = (o) => (o && typeof o === 'object') ? String(o.id || o._id || '') : String(o || '');",
-                  "pm.test('Contains transaction', () => pm.expect(pm.response.json().transactions.map(idOf)).to.include(pm.collectionVariables.get('transactionId')));"
+                  "const transactions = pm.response.json().transactions;",
+                  "pm.test('Contains transaction', () => pm.expect(transactions.map(idOf)).to.include(pm.collectionVariables.get('transactionId')));",
+                  "pm.test('Only own transactions', () => transactions.forEach((t) => pm.expect(idOf(t.client)).to.equal(pm.collectionVariables.get('clientId'))));",
+                  "pm.test('Booking populated with gig title', () => { const t = transactions.find((x) => idOf(x) === pm.collectionVariables.get('transactionId')); pm.expect(t.booking.gigTitle).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
@@ -2408,7 +2842,9 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const idOf = (o) => (o && typeof o === 'object') ? String(o.id || o._id || '') : String(o || '');",
-                  "pm.test('Contains transaction', () => pm.expect(pm.response.json().transactions.map(idOf)).to.include(pm.collectionVariables.get('transactionId')));"
+                  "const transactions = pm.response.json().transactions;",
+                  "pm.test('Contains transaction', () => pm.expect(transactions.map(idOf)).to.include(pm.collectionVariables.get('transactionId')));",
+                  "pm.test('Only own transactions', () => transactions.forEach((t) => pm.expect(idOf(t.freelancer)).to.equal(pm.collectionVariables.get('freelancerId'))));"
                 ]
               }
             }
@@ -2473,6 +2909,37 @@
               "type": "noauth"
             }
           }
+        },
+        {
+          "name": "Transactions without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "mine"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
         }
       ]
     },
@@ -2489,9 +2956,11 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const s = pm.response.json().summary;",
-                  "pm.test('Total covers the booked gig', () => pm.expect(Number(s.total)).to.be.at.least(Number(pm.collectionVariables.get('gigPrice'))));",
-                  "pm.test('Count at least 1', () => pm.expect(Number(s.count)).to.be.at.least(1));",
-                  "pm.test('Per-gig breakdown present', () => pm.expect(s.byGig).to.be.an('array').that.is.not.empty);"
+                  "pm.test('Currency is ZAR', () => pm.expect(s.currency).to.equal('ZAR'));",
+                  "pm.test('Total covers the booked gig', () => pm.expect(Number(s.totalIncome)).to.be.at.least(Number(pm.collectionVariables.get('gigPrice'))));",
+                  "pm.test('Count at least 1', () => pm.expect(Number(s.transactionCount)).to.be.at.least(1));",
+                  "pm.test('Per-gig breakdown includes the booked gig', () => { const g = s.perGig.find((x) => x.gig === pm.collectionVariables.get('gigId')); pm.expect(g).to.be.an('object'); pm.expect(g.gigTitle).to.be.a('string').and.not.empty; pm.expect(Number(g.income)).to.be.at.least(Number(pm.collectionVariables.get('gigPrice'))); pm.expect(g.transactionCount).to.be.at.least(1); });",
+                  "pm.test('Totals match the per-gig breakdown', () => { pm.expect(s.totalIncome).to.be.closeTo(s.perGig.reduce((a, g) => a + g.income, 0), 0.001); pm.expect(s.transactionCount).to.equal(s.perGig.reduce((a, g) => a + g.transactionCount, 0)); });"
                 ]
               }
             }
@@ -2502,6 +2971,45 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{freelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/income/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "income",
+                "summary"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Freelancer with no transactions gets a zero summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json().summary;",
+                  "pm.test('Zero income and count', () => { pm.expect(s.totalIncome).to.equal(0); pm.expect(s.transactionCount).to.equal(0); });",
+                  "pm.test('Empty per-gig breakdown', () => pm.expect(s.perGig).to.be.an('array').that.is.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancer2Token}}"
               }
             ],
             "url": {
@@ -2554,12 +3062,74 @@
               "type": "noauth"
             }
           }
+        },
+        {
+          "name": "Income summary without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/income/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "income",
+                "summary"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
         }
       ]
     },
     {
       "name": "08 Admin",
       "item": [
+        {
+          "name": "Admin route without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
         {
           "name": "Client cannot list users",
           "event": [
@@ -2625,6 +3195,43 @@
               "path": [
                 "admin",
                 "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Freelancer cannot delete a gig as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancer2Token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gigs/{{spareGigId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gigs",
+                "{{spareGigId}}"
               ]
             },
             "auth": {
@@ -2700,7 +3307,10 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
                   "pm.test('Users array returned', () => pm.expect(j.users).to.be.an('array').that.is.not.empty);",
-                  "pm.test('No password fields', () => j.users.forEach((u) => { pm.expect(u).to.not.have.property('password'); pm.expect(u).to.not.have.property('passwordHash'); }));"
+                  "pm.test('Count matches users', () => pm.expect(j.count).to.equal(j.users.length));",
+                  "pm.test('Users use id, not _id', () => j.users.forEach((u) => { pm.expect(u.id).to.be.a('string').and.not.empty; pm.expect(u).to.not.have.property('_id'); pm.expect(u).to.not.have.property('__v'); }));",
+                  "pm.test('No password fields', () => j.users.forEach((u) => { pm.expect(u).to.not.have.property('password'); pm.expect(u).to.not.have.property('passwordHash'); }));",
+                  "pm.test('Includes the test client', () => pm.expect(j.users.map((u) => u.id)).to.include(pm.collectionVariables.get('clientId')));"
                 ]
               }
             }
@@ -2766,6 +3376,116 @@
           }
         },
         {
+          "name": "Admin cannot use own transactions route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "mine"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Admin delete with malformed gig id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gigs/not-a-valid-id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gigs",
+                "not-a-valid-id"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Admin delete gig that does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/gigs/000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "gigs",
+                "000000000000000000000000"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Admin deletes a gig",
           "event": [
             {
@@ -2773,7 +3493,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Success response', () => pm.expect(pm.response.json().success).to.equal(true));"
                 ]
               }
             }
@@ -2843,6 +3564,302 @@
     {
       "name": "99 Rate Limiting",
       "item": [
+        {
+          "name": "Rate limit setup: register client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('rlBkClientEmail', pm.response.json().user.email);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Rate limit client\",\n  \"email\": \"rlbk.client.{{runId}}@test.com\",\n  \"password\": \"{{testPassword}}\",\n  \"confirmPassword\": \"{{testPassword}}\",\n  \"role\": \"client\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Rate limit setup: register freelancer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('rlBkFreelancerEmail', pm.response.json().user.email);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Rate limit freelancer\",\n  \"email\": \"rlbk.freelancer.{{runId}}@test.com\",\n  \"password\": \"{{testPassword}}\",\n  \"confirmPassword\": \"{{testPassword}}\",\n  \"role\": \"freelancer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Rate limit setup: log in client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('rlBkClientToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{rlBkClientEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Rate limit setup: log in freelancer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('rlBkFreelancerToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{rlBkFreelancerEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Rate limit setup: freelancer creates a gig",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const idOf = (o) => (o && typeof o === 'object') ? String(o.id || o._id || '') : String(o || '');",
+                  "pm.collectionVariables.set('rlBkGigId', idOf(pm.response.json().gig));",
+                  "pm.collectionVariables.set('rlBkAttempts', '0');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlBkFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gigs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gigs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Rate limit gig {{runId}}\",\n  \"description\": \"A gig used to test the booking rate limit.\",\n  \"category\": \"other\",\n  \"price\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Bookings until 429",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const attempts = Number(pm.collectionVariables.get('rlBkAttempts') || 0) + 1;",
+                  "pm.collectionVariables.set('rlBkAttempts', String(attempts));",
+                  "if (pm.response.code === 429) {",
+                  "    const j = pm.response.json();",
+                  "    pm.test('429 reached after ' + attempts + ' booking attempts', () => pm.response.to.have.status(429));",
+                  "    pm.test('429 has success false', () => pm.expect(j.success).to.equal(false));",
+                  "    pm.test('429 message says to try again', () => pm.expect(j.message.toLowerCase()).to.include('try again'));",
+                  "    pm.test('RateLimit headers present', () => { pm.expect(pm.response.headers.has('RateLimit')).to.be.true; pm.expect(pm.response.headers.has('RateLimit-Policy')).to.be.true; });",
+                  "} else if (attempts < 40) {",
+                  "    pm.test('Booking attempt ' + attempts + ' accepted with 201', () => pm.response.to.have.status(201));",
+                  "    postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "    pm.test('429 arrives within 40 booking attempts', () => pm.expect.fail('No 429 after 40 bookings'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlBkClientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{rlBkGigId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
         {
           "name": "Failed logins until 429",
           "event": [
@@ -3042,6 +4059,38 @@
     },
     {
       "key": "rlAttempts",
+      "value": ""
+    },
+    {
+      "key": "inactiveGigId",
+      "value": ""
+    },
+    {
+      "key": "longNotes",
+      "value": ""
+    },
+    {
+      "key": "rlBkClientEmail",
+      "value": ""
+    },
+    {
+      "key": "rlBkFreelancerEmail",
+      "value": ""
+    },
+    {
+      "key": "rlBkClientToken",
+      "value": ""
+    },
+    {
+      "key": "rlBkFreelancerToken",
+      "value": ""
+    },
+    {
+      "key": "rlBkGigId",
+      "value": ""
+    },
+    {
+      "key": "rlBkAttempts",
       "value": ""
     }
   ]

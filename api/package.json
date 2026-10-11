@@ -7,8 +7,11 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed:admin": "node scripts/seedAdmin.js",
-    "test:api": "newman run ../postman/hustlehub-part2.postman_collection.json -e ../postman/hustlehub-local.postman_environment.json --insecure --folder \"01 Auth - Register\" --folder \"02 Auth - Login\" --folder \"03 Auth - Me\" --folder \"04 Security\" -r cli,htmlextra --reporter-htmlextra-export ../postman/reports/newman-report.html",
-    "test:api:ratelimit": "newman run ../postman/hustlehub-part2.postman_collection.json -e ../postman/hustlehub-local.postman_environment.json --insecure --folder \"99 Rate Limiting\" -r cli,htmlextra --reporter-htmlextra-export ../postman/reports/newman-ratelimit-report.html"
+    "test:api": "newman run ../postman/hustlehub-part2.postman_collection.json -e ../postman/hustlehub-local.postman_environment.json --insecure --folder \"01 Auth - Register\" --folder \"02 Auth - Login\" --folder \"03 Auth - Me\" --folder \"04 Security\" --folder \"05 Gigs\" --folder \"06 Bookings and Transactions\" --folder \"07 Income\" -r cli,htmlextra --reporter-htmlextra-export ../postman/reports/newman-report.html",
+    "test:api:ratelimit": "newman run ../postman/hustlehub-part2.postman_collection.json -e ../postman/hustlehub-local.postman_environment.json --insecure --folder \"99 Rate Limiting\" -r cli,htmlextra --reporter-htmlextra-export ../postman/reports/newman-ratelimit-report.html",
+    "test:api:admin": "newman run ../postman/hustlehub-part2.postman_collection.json -e ../postman/hustlehub-local.postman_environment.json --insecure --folder \"01 Auth - Register\" --folder \"02 Auth - Login\" --folder \"05 Gigs\" --folder \"08 Admin\" -r cli",
+    "audit": "npm audit",
+    "audit:prod": "npm audit --omit=dev"
   },
   "keywords": [
     "insy7314",
@@ -33,5 +36,20 @@
   "devDependencies": {
     "newman": "^6.2.2",
     "newman-reporter-htmlextra": "^1.23.1"
+  },
+  "overrides": {
+    "newman": {
+      "flatted": "^3.4.4",
+      "handlebars": "^4.7.10",
+      "jose": "^4.15.9",
+      "lodash": "^4.18.1",
+      "node-forge": "^1.4.0",
+      "qs": "^6.16.0",
+      "underscore": "^1.13.8"
+    },
+    "newman-reporter-htmlextra": {
+      "handlebars": "^4.7.10",
+      "lodash": "^4.18.1"
+    }
   }
 }

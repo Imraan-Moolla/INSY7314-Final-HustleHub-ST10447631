@@ -1,0 +1,265 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "HustleHub+ API",
+    "version": "1.0.0",
+    "description": "Endpoints currently implemented in the HustleHub+ Express API. Used as the target definition for the OWASP ZAP API scan."
+  },
+  "servers": [
+    { "url": "https://host.docker.internal:4000" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "parameters": {
+      "GigId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "24-character hexadecimal gig id",
+        "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$", "example": "000000000000000000000000" }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "fullName": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "role": { "type": "string", "enum": ["client", "freelancer", "admin"] },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "token": { "type": "string" },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "Gig": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "freelancer": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "category": { "type": "string" },
+          "price": { "type": "number" },
+          "isActive": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "GigCreate": {
+        "type": "object",
+        "required": ["title", "description", "category", "price"],
+        "properties": {
+          "title": { "type": "string", "minLength": 3, "maxLength": 100, "example": "Logo design" },
+          "description": { "type": "string", "minLength": 1, "maxLength": 2000, "example": "A clean, modern logo with two revisions." },
+          "category": {
+            "type": "string",
+            "enum": ["design", "writing", "development", "marketing", "video", "music", "tutoring", "other"],
+            "example": "design"
+          },
+          "price": { "type": "number", "minimum": 1, "maximum": 1000000, "example": 750 },
+          "isActive": { "type": "boolean", "example": true }
+        }
+      },
+      "GigUpdate": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "minLength": 3, "maxLength": 100, "example": "Updated logo design" },
+          "description": { "type": "string", "minLength": 1, "maxLength": 2000, "example": "A clean, modern logo with three revisions." },
+          "category": {
+            "type": "string",
+            "enum": ["design", "writing", "development", "marketing", "video", "music", "tutoring", "other"],
+            "example": "design"
+          },
+          "price": { "type": "number", "minimum": 1, "maximum": 1000000, "example": 900 },
+          "isActive": { "type": "boolean", "example": true }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": { "description": "Validation failed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unauthorized": { "description": "Missing or invalid token", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Forbidden": { "description": "Role not allowed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "Not found or not owned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "TooManyRequests": { "description": "Rate limit exceeded", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health check",
+        "responses": { "200": { "description": "API is running" } }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "summary": "Register a client or freelancer",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fullName", "email", "password", "confirmPassword"],
+                "properties": {
+                  "fullName": { "type": "string", "example": "Zap Scan User" },
+                  "email": { "type": "string", "format": "email", "example": "zap.user@test.com" },
+                  "password": { "type": "string", "minLength": 8, "maxLength": 72, "example": "ZapScan2026Pass" },
+                  "confirmPassword": { "type": "string", "example": "ZapScan2026Pass" },
+                  "role": { "type": "string", "enum": ["client", "freelancer"], "example": "client" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Account created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "description": "Email already registered" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Log in and receive a JWT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email", "example": "zap.user@test.com" },
+                  "password": { "type": "string", "example": "ZapScan2026Pass" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Logged in", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "summary": "Current user's profile",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Profile" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/gigs": {
+      "get": {
+        "summary": "List active gigs (paginated)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "example": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "example": 10 } }
+        ],
+        "responses": {
+          "200": { "description": "Gigs with pagination { page, limit, total, pages }" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "summary": "Create a gig (freelancer only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GigCreate" } } }
+        },
+        "responses": {
+          "201": { "description": "Gig created" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/gigs/mine": {
+      "get": {
+        "summary": "The calling freelancer's own gigs",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Own gigs, including inactive" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/gigs/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/GigId" }],
+      "get": {
+        "summary": "Get one gig",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Gig" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "summary": "Update own gig (freelancer, owner only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GigUpdate" } } }
+        },
+        "responses": {
+          "200": { "description": "Gig updated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "summary": "Delete own gig (freelancer, owner only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Gig deleted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/admin/transactions": {
+      "get": {
+        "summary": "All transactions, newest first (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "All transactions with booking gigTitle and client and freelancer fullName" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    }
+  }
+}

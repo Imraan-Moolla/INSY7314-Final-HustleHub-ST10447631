@@ -6,17 +6,46 @@
  * server-side only.
  */
 const errorHandler = (err, req, res, next) => {
+    // Headers already sent means we can't write JSON any more; let Express close the connection.
+    if (res.headersSent) return next(err);
+
+    // The real error goes to the server log only, never to the client.
     console.error(`[error] ${req.method} ${req.originalUrl}`, err);
 
-    const status = err.status || 500;
-    const message = status === 500
-        ? 'An unexpected error occurred. Please try again later.'
-        : err.message;
+    // Default: unknown failure, generic message.
+    let status = 500;
+    let message = 'An unexpected error occurred. Please try again later.';
 
-    res.status(status).json({
-        success: false,
-        message,
-    });
+    if (err.type === 'entity.parse.failed') {
+        // Malformed JSON. The parser's own text echoes part of the input, so replace it.
+        status = 400;
+        message = 'Request body is not valid JSON.';
+    } else if (err.type === 'entity.too.large') {
+        // Hit the 10kb cap in server.js.
+        status = 413;
+        message = 'Request body is too large.';
+    } else if (err.type && err.status >= 400 && err.status < 500) {
+        // Any other body-parser failure.
+        status = err.status;
+        message = 'Invalid request.';
+    } else if (err.name === 'CastError') {
+        // Mongoose couldn't cast a value (e.g. bad ObjectId): client error, not a server bug.
+        status = 400;
+        message = 'Invalid identifier.';
+    } else if (err.name === 'ValidationError') {
+        // Mongoose schema validation text names fields and values, so keep it generic.
+        status = 400;
+        message = 'Invalid input.';
+    } else if (err.code === 11000) {
+        // Mongo duplicate key (unique email, one transaction per booking).
+        status = 409;
+        message = 'That record already exists.';
+    } else if (err.status && err.status < 500) {
+        // Deliberate AppError: its message is written to be client-safe.
+        status = err.status;
+        message = err.message;
+    }
+
+    res.status(status).json({ success: false, message });
 };
-
-module.exports = errorHandler;
+    module.exports = errorHandler;

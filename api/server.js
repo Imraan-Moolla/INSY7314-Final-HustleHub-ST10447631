@@ -9,7 +9,7 @@ const errorHandler = require('./middleware/errorHandler');
 const connectDB = require('./config/db');
 const { generalLimiter } = require('./middleware/rateLimiter');
 const sanitizeRequest = require('./middleware/sanitize');
-const { securityHeaders } = require('./config/security');
+const { securityHeaders, noStore } = require('./config/security');
 
 const app = express();
 
@@ -22,6 +22,8 @@ app.disable('x-powered-by');
 // Helmet sets security-related response headers, including a CSP that
 // restricts where scripts/styles/connections are allowed to load from
 app.use(securityHeaders(CLIENT_ORIGIN));
+
+app.use('/api', noStore);
 
 
 
@@ -59,8 +61,6 @@ app.use('/api/transactions', require('./routes/transactionRoutes'));
 app.use('/api/income', require('./routes/incomeRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 
-
-app.get('/api/force-error', () => { throw new Error('demo error'); });
 
 // catch-all for unmatched routes
 app.use((req, res) => {
