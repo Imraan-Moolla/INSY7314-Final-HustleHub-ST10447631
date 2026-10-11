@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react'
 import { api } from '../../api'
+import { useAuth } from '../../auth/useAuth'
 import Alert from '../../components/Alert'
 import GigCard from '../../components/GigCard'
 import { errorMessage } from '../../utils/errors'
@@ -8,6 +9,9 @@ import { getId } from '../../utils/format'
 const PAGE_SIZE = 9
 
 export default function GigListPage() {
+  const { user } = useAuth()
+  const firstName = user?.fullName?.split(' ')[0] ?? 'there'
+
   const [page, setPage] = useState(1)
   const [result, setResult] = useState({ status: 'loading', gigs: [], totalPages: 1, error: '' })
 
@@ -19,7 +23,12 @@ export default function GigListPage() {
       .listGigs(page, PAGE_SIZE)
       .then((data) => {
         if (!ignore) {
-          setResult({ status: 'ready', gigs: data.gigs ?? [], totalPages: data.totalPages ?? 1, error: '' })
+          setResult({
+            status: 'ready',
+            gigs: data.gigs ?? [],
+            totalPages: data.pagination?.pages ?? data.totalPages ?? 1,
+            error: '',
+          })
         }
       })
       .catch((err) => {
@@ -40,11 +49,10 @@ export default function GigListPage() {
 
   return (
     <section>
-      <div className="page-header">
-        <div>
-          <h1>Browse gigs</h1>
-          <p className="muted">Find a freelancer for your next project.</p>
-        </div>
+      <div className="hero-header">
+        <p className="greeting">Hi, {firstName}</p>
+        <h1>Find your perfect freelancer</h1>
+        <p className="muted">Browse services from local talent and book in a few clicks.</p>
       </div>
 
       <Alert>{error}</Alert>
@@ -59,6 +67,7 @@ export default function GigListPage() {
 
       {status === 'ready' && gigs.length > 0 && (
         <>
+          <h2 className="section-title">Available gigs</h2>
           <div className="grid">
             {gigs.map((gig) => (
               <GigCard key={getId(gig)} gig={gig} />
