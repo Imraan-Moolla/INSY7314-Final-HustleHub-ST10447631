@@ -16,8 +16,6 @@ https://www.youtube.com/watch?v=OZSFiJh297w
 
 Backend for HustleHub+, built for INSY7314 (Information Systems 3D — Application Development Security) — Part 2 of the POE
 
-![HustleHub+ System Architecture](docs/diagram.png)
-
 ## Overview
 
 HustleHub+ enables **freelancers** to list their services as gigs and **clients** and fbrowse and book them. Every booking creates a transaction record, and freelancers can tghen see the income those bookings earn them. An **admin** role is madse for moderation.Thing such as tax estimation and the other Part 3 features are yet added in.
