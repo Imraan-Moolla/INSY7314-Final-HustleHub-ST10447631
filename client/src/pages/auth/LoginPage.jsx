@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { ApiError } from '../../api'
 import Alert from '../../components/Alert'
+import AuthLayout from '../../components/AuthLayout'
+import PasswordInput from '../../components/PasswordInput'
 import { isValidEmail } from '../../utils/validators'
 import { homePathFor, safeRedirect } from '../../utils/routes'
 
@@ -38,10 +40,7 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="card auth-card">
-      <h1>Log in</h1>
-      <p className="muted">Welcome back to HustleHub+.</p>
-
+    <AuthLayout title="Welcome back" subtitle="Log in to manage your gigs, bookings and earnings.">
       <Alert>{error}</Alert>
 
       <form onSubmit={handleSubmit} noValidate>
@@ -51,28 +50,28 @@ export default function LoginPage() {
           name="email"
           type="email"
           autoComplete="email"
+          placeholder="you@example.com"
           value={form.email}
           onChange={handleChange}
         />
 
         <label htmlFor="password">Password</label>
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           value={form.password}
           onChange={handleChange}
         />
 
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
           {submitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>
 
-      <p className="muted small">
-        No account yet? <Link to="/register">Sign up</Link>
+      <p className="auth-switch">
+        New to HustleHub+? <Link to="/register">Create an account</Link>
       </p>
-    </section>
+    </AuthLayout>
   )
 }
