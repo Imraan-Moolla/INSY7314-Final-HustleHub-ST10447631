@@ -13,7 +13,10 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [form, setForm] = useState({ email: '', password: '' })
+  // Set by the Register page after an account is created
+  const registeredEmail = location.state?.registeredEmail ?? ''
+
+  const [form, setForm] = useState({ email: registeredEmail, password: '' })
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -41,6 +44,9 @@ export default function LoginPage() {
 
   return (
     <AuthLayout title="Welcome back" subtitle="Log in to manage your gigs, bookings and earnings.">
+      <Alert type="success">
+        {registeredEmail && !error ? 'Account created. Log in with your new details.' : ''}
+      </Alert>
       <Alert>{error}</Alert>
 
       <form onSubmit={handleSubmit} noValidate>

@@ -1,13 +1,11 @@
 ﻿import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../auth/useAuth'
-import { ApiError } from '../../api'
+import { api, ApiError } from '../../api'
 import Alert from '../../components/Alert'
 import AuthLayout from '../../components/AuthLayout'
 import Icon from '../../components/Icon'
 import PasswordInput from '../../components/PasswordInput'
 import { isValidEmail, passwordError } from '../../utils/validators'
-import { homePathFor } from '../../utils/routes'
 import { LIMITS, ROLES } from '../../constants'
 
 const INITIAL = {
@@ -24,7 +22,6 @@ const ROLE_OPTIONS = [
 ]
 
 export default function RegisterPage() {
-  const { register } = useAuth()
   const navigate = useNavigate()
 
   const [form, setForm] = useState(INITIAL)
@@ -54,16 +51,20 @@ export default function RegisterPage() {
     const problem = validate()
     if (problem) return setError(problem)
 
+    const email = form.email.trim()
+
     setSubmitting(true)
     try {
-      const user = await register({
+      // Only creates the account. No session is saved here: the user logs in
+      // themselves next, so a token is only ever stored after a real login.
+      await api.register({
         fullName: form.fullName.trim(),
-        email: form.email.trim(),
+        email,
         password: form.password,
         confirmPassword: form.confirmPassword,
         role: form.role,
       })
-      navigate(homePathFor(user.role), { replace: true })
+      navigate('/login', { replace: true, state: { registeredEmail: email } })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
       setSubmitting(false)
