@@ -1,7 +1,8 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import Alert from '../../components/Alert'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import GigForm from '../../components/GigForm'
 import { errorMessage } from '../../utils/errors'
 import { formatPrice, getId } from '../../utils/format'
@@ -12,6 +13,7 @@ export default function MyGigsPage() {
   const [notice, setNotice] = useState('')
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null) // the gig waiting for confirmation
 
   // Load only the logged-in freelancer's gigs (the server filters by the token)
   useEffect(() => {
@@ -84,11 +86,19 @@ export default function MyGigsPage() {
     }
   }
 
-  async function handleDelete(gig) {
-    if (!window.confirm(`Delete "${gig.title}"? This can't be undone.`)) return
-
-    const id = getId(gig)
+  // Delete asks for confirmation in the app's own dialog first
+  function requestDelete(gig) {
     clearMessages()
+    setPendingDelete(gig)
+  }
+
+  const closeDialog = useCallback(() => {
+    setPendingDelete(null)
+  }, [])
+
+  async function confirmDelete() {
+    const gig = pendingDelete
+    const id = getId(gig)
     setBusyId(id)
     try {
       await api.deleteGig(id)
@@ -99,6 +109,7 @@ export default function MyGigsPage() {
       setActionError(errorMessage(err))
     } finally {
       setBusyId(null)
+      setPendingDelete(null)
     }
   }
 
@@ -186,7 +197,7 @@ export default function MyGigsPage() {
                   <button
                     type="button"
                     className="btn btn-danger"
-                    onClick={() => handleDelete(gig)}
+                    onClick={() => requestDelete(gig)}
                     disabled={busy}
                   >
                     Delete
@@ -197,6 +208,21 @@ export default function MyGigsPage() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        danger
+        title="Delete this gig?"
+        message={
+          pendingDelete
+            ? `"${pendingDelete.title}" will be removed permanently. Gigs that already have bookings can't be deleted; pause them instead.`
+            : ''
+        }
+        confirmLabel="Delete gig"
+        busy={Boolean(pendingDelete) && busyId === getId(pendingDelete)}
+        onConfirm={confirmDelete}
+        onCancel={closeDialog}
+      />
     </section>
   )
 }
