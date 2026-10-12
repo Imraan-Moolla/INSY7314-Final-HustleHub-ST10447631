@@ -12,7 +12,7 @@ Lofentse Moagi -ST10438345
 ## Youtube Video 
 https://www.youtube.com/watch?v=OZSFiJh297w
 
-##Screenshots are found in the document uploaded on ARC and on github
+## Screenshots are found in the document uploaded on ARC and on github
 
 Backend for HustleHub+, built for INSY7314 (Information Systems 3D — Application Development Security) — Part 2 of the POE
 
