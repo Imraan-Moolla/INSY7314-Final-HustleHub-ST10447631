@@ -13,7 +13,7 @@ export default function GigDetailPage() {
   const { id } = useParams() // the :id part of /gigs/:id
   const { user } = useAuth()
 
-  const [result, setResult] = useState({ status: 'loading', gig: null, error: '' })
+  const [result, setResult] = useState({ status: 'loading', gig: null, hasBooked: false, bookings: [], error: '' })
   const [notes, setNotes] = useState('')
   const [bookingError, setBookingError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -25,10 +25,24 @@ export default function GigDetailPage() {
     api
       .getGig(id)
       .then((data) => {
-        if (!ignore) setResult({ status: 'ready', gig: data.gig, error: '' })
+        if (!ignore) {
+          setResult({
+            status: 'ready',
+            gig: data.gig,
+            hasBooked: Boolean(data.hasBooked),
+            bookings: data.bookings ?? [], // only sent to the gig's owner
+            error: '',
+          })
+        }
       })
       .catch((err) => {
-        if (!ignore) setResult({ status: 'error', gig: null, error: errorMessage(err) })
+        if (!ignore) {
+          const message =
+            err?.status === 404
+              ? 'This gig is no longer available. It may have been removed by the freelancer.'
+              : errorMessage(err)
+          setResult({ status: 'error', gig: null, hasBooked: false, bookings: [], error: message })
+        }
       })
 
     return () => {
@@ -58,7 +72,7 @@ export default function GigDetailPage() {
     }
   }
 
-  const { status, gig, error } = result
+  const { status, gig, hasBooked, bookings, error } = result
 
   if (status === 'loading') return <p className="muted">Loading gig…</p>
 
@@ -76,6 +90,8 @@ export default function GigDetailPage() {
   const ownerId = typeof gig.freelancer === 'object' ? getId(gig.freelancer) : gig.freelancer
   const isOwner = user?.id === ownerId
   const isClient = user?.role === ROLES.CLIENT
+  const isPaused = gig.isActive === false
+  const freelancerEmail = typeof gig.freelancer === 'object' ? gig.freelancer?.email : null
   const key = categoryKey(gig.category)
 
   return (
@@ -92,7 +108,10 @@ export default function GigDetailPage() {
         </div>
 
         <div className="detail-body">
-          <span className="badge">{gig.category}</span>
+          <div className="row-inline">
+            <span className="badge">{gig.category}</span>
+            {isPaused && <span className="badge badge-muted">Paused</span>}
+          </div>
           <h1>{gig.title}</h1>
           <p className="meta">
             by {freelancerNameOf(gig)} · listed {formatDate(gig.createdAt)}
@@ -116,6 +135,58 @@ export default function GigDetailPage() {
           <h2 className="section-title">About this gig</h2>
           <p className="description">{gig.description}</p>
 
+          {hasBooked && (
+            <div className="contact-card">
+              <div className="contact-card-head">
+                <span className="contact-card-icon">
+                  <Icon name="check" size={20} />
+                </span>
+                <div>
+                  <p className="contact-card-title">You've booked this gig</p>
+                  <p className="contact-card-text">
+                    Get in touch with {freelancerNameOf(gig)} to discuss the details.
+                  </p>
+                </div>
+              </div>
+              <div className="contact-card-actions">
+                {freelancerEmail && (
+                  <a href={`mailto:${freelancerEmail}`} className="btn btn-ghost contact-button">
+                    <Icon name="mail" size={16} /> {freelancerEmail}
+                  </a>
+                )}
+                <Link to="/bookings" className="view-details">
+                  View my bookings <Icon name="arrowLeft" size={14} />
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {isOwner && (
+            <div className="owner-bookings">
+              <h2 className="section-title">Bookings on this gig ({bookings.length})</h2>
+              {bookings.length === 0 ? (
+                <p className="muted small">No bookings yet. Clients who book this gig will appear here.</p>
+              ) : (
+                <ul className="owner-booking-list">
+                  {bookings.map((booking) => (
+                    <li key={getId(booking)}>
+                      <div className="owner-booking-head">
+                        <strong>{booking.client?.fullName ?? 'Client'}</strong>
+                        <span className="meta">{formatDate(booking.createdAt)}</span>
+                      </div>
+                      {booking.client?.email && (
+                        <a href={`mailto:${booking.client.email}`} className="contact-link meta-with-icon">
+                          <Icon name="mail" size={14} /> {booking.client.email}
+                        </a>
+                      )}
+                      {booking.notes && <p className="muted small notes">"{booking.notes}"</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
           <div className="detail-footer">
             <div>
               <p className="meta">Price</p>
@@ -130,6 +201,8 @@ export default function GigDetailPage() {
             {!isOwner && !isClient && <p className="muted small">Only clients can book gigs.</p>}
           </div>
 
+          {isPaused && <Alert type="success">This gig is paused and isn't accepting new bookings.</Alert>}
+
           {isClient && confirmation && (
             <Alert type="success">
               Booking confirmed. {formatPrice(confirmation.transaction?.amount ?? gig.price)} has been recorded as a
@@ -137,9 +210,9 @@ export default function GigDetailPage() {
             </Alert>
           )}
 
-          {isClient && !confirmation && (
+          {isClient && !confirmation && !isPaused && (
             <form onSubmit={handleBook} noValidate className="booking-form">
-              <label htmlFor="notes">Notes for the freelancer (optional)</label>
+              <label htmlFor="notes">{hasBooked ? 'Book again? Add a note (optional)' : 'Notes for the freelancer (optional)'}</label>
               <textarea
                 id="notes"
                 name="notes"
