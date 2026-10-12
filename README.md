@@ -2,8 +2,11 @@
 
 ## GROUP MEMBERS
 Kaveer Lala -ST10442012
+
 Imraan Moolla- ST10447631
+
 Takalani Nemuhuyuni – ST10440111
+
 Lofentse Moagi -ST10438345
 
 ## Youtube Video 
