@@ -52,6 +52,7 @@ async function createBooking({ clientId, gigId, notes }) {
   }
 }
 
+// Filters by the caller's id only, so users can't see each other's bookings.
 // The client sees the freelancer they booked (name and email, nothing else).
 async function getMyBookings(clientId) {
   const bookings = await Booking.find({ client: clientId })

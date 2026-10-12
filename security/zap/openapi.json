@@ -89,6 +89,14 @@
           "price": { "type": "number", "minimum": 1, "maximum": 1000000, "example": 900 },
           "isActive": { "type": "boolean", "example": true }
         }
+      },
+      "BookingCreate": {
+        "type": "object",
+        "required": ["gigId"],
+        "properties": {
+          "gigId": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$", "example": "000000000000000000000000" },
+          "notes": { "type": "string", "maxLength": 500, "example": "Please use blue as the main colour." }
+        }
       }
     },
     "responses": {
@@ -250,6 +258,79 @@
         }
       }
     },
+    "/api/bookings": {
+      "post": {
+        "summary": "Book an active gig (client only); price is taken from the gig",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BookingCreate" } } }
+        },
+        "responses": {
+          "201": { "description": "Booking confirmed with its completed ZAR transaction" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/api/bookings/mine": {
+      "get": {
+        "summary": "The calling client's own bookings, newest first",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Own bookings" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/bookings/received": {
+      "get": {
+        "summary": "Bookings on the calling freelancer's gigs (client shown by fullName only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Received bookings" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/transactions/mine": {
+      "get": {
+        "summary": "The caller's own transactions (client or freelancer), with booking gigTitle",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Own transactions" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/income/summary": {
+      "get": {
+        "summary": "The calling freelancer's income summary with a per-gig breakdown",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Summary { currency, totalIncome, transactionCount, perGig }" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "summary": "All users, newest first, without password hashes (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Users with count" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
     "/api/admin/transactions": {
       "get": {
         "summary": "All transactions, newest first (admin only)",
@@ -258,6 +339,20 @@
           "200": { "description": "All transactions with booking gigTitle and client and freelancer fullName" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/admin/gigs/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/GigId" }],
+      "delete": {
+        "summary": "Delete any gig regardless of owner (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Gig deleted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     }
