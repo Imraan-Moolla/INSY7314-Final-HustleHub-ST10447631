@@ -1,9 +1,14 @@
 /**
  * Booking service.
- * createBooking      - client books an active gig; also records the transaction.
- * getMyBookings      - bookings the caller made as a client.
+ * createBooking       - client books an active gig; also records the transaction.
+ * getMyBookings       - bookings the caller made as a client.
  * getReceivedBookings - bookings made on the caller's gigs as a freelancer.
  * Takes plain data and throws AppError. Knows nothing about req/res.
+ *
+ * Contact rule: the two parties on a booking can see each other's name and
+ * email so they can get in touch. Both lists are filtered by the caller's id,
+ * so nobody else's email is ever returned, and the public gig list still only
+ * exposes the freelancer's name.
  */
 
 const Gig = require('../models/Gig');
@@ -47,17 +52,19 @@ async function createBooking({ clientId, gigId, notes }) {
   }
 }
 
-// Filters by the caller's id only, so users can't see each other's bookings.
+// The client sees the freelancer they booked (name and email, nothing else).
 async function getMyBookings(clientId) {
-  const bookings = await Booking.find({ client: clientId }).sort({ createdAt: -1 });
+  const bookings = await Booking.find({ client: clientId })
+    .sort({ createdAt: -1 })
+    .populate('freelancer', 'fullName email');
   return { bookings };
 }
 
-// Client name only, never email.
+// The freelancer sees the client who booked them (name and email, nothing else).
 async function getReceivedBookings(freelancerId) {
   const bookings = await Booking.find({ freelancer: freelancerId })
     .sort({ createdAt: -1 })
-    .populate('client', 'fullName');
+    .populate('client', 'fullName email');
   return { bookings };
 }
 
