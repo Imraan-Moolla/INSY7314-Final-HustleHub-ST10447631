@@ -18,6 +18,7 @@ function renderRegister() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/gigs" element={<p>Browse gigs page</p>} />
       <Route path="/my-gigs" element={<p>My gigs page</p>} />
+      <Route path="/login" element={<p>Login page</p>} />
     </>,
   )
 }
@@ -52,7 +53,7 @@ describe('RegisterPage', () => {
     expect(api.register).not.toHaveBeenCalled()
   })
 
-  it('registers a freelancer with the chosen role and goes to My gigs', async () => {
+  it('registers a freelancer with the chosen role, then sends them to log in', async () => {
     api.register.mockResolvedValue({ success: true, token: 'abc', user: TEST_USERS.freelancer })
     const user = userEvent.setup()
     renderRegister()
@@ -68,6 +69,7 @@ describe('RegisterPage', () => {
       confirmPassword: 'Password123',
       role: 'freelancer',
     })
-    expect(await screen.findByText('My gigs page')).toBeInTheDocument()
+    // Register no longer starts a session: the user is sent to log in themselves
+    expect(await screen.findByText('Login page')).toBeInTheDocument()
   })
 })
