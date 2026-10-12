@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+﻿import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ROLES } from '../constants'
 import Icon from './Icon'
@@ -17,9 +17,15 @@ const LINKS = {
   [ROLES.ADMIN]: [{ to: '/gigs', label: 'Browse gigs' }],
 }
 
+const AUTH_PAGES = ['/login', '/register']
+
 export default function Navbar() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+
+  // Login and Register have their own branded layout, so no navbar there
+  if (!user && AUTH_PAGES.includes(pathname)) return null
 
   function handleLogout() {
     logout()
@@ -43,9 +49,9 @@ export default function Navbar() {
                 {link.label}
               </NavLink>
             ))}
-            <span className="nav-user">
+            <NavLink to="/profile" className="nav-user">
               {user.fullName} <small>({user.role})</small>
-            </span>
+            </NavLink>
             <button type="button" className="btn btn-ghost" onClick={handleLogout}>
               Log out
             </button>

@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { ApiError } from '../../api'
 import Alert from '../../components/Alert'
+import AuthLayout from '../../components/AuthLayout'
+import Icon from '../../components/Icon'
+import PasswordInput from '../../components/PasswordInput'
 import { isValidEmail, passwordError } from '../../utils/validators'
 import { homePathFor } from '../../utils/routes'
 import { LIMITS, ROLES } from '../../constants'
@@ -14,6 +17,11 @@ const INITIAL = {
   password: '',
   confirmPassword: '',
 }
+
+const ROLE_OPTIONS = [
+  { value: ROLES.CLIENT, icon: 'search', title: 'Hire freelancers', text: "I'm a client" },
+  { value: ROLES.FREELANCER, icon: 'briefcase', title: 'Offer my services', text: "I'm a freelancer" },
+]
 
 export default function RegisterPage() {
   const { register } = useAuth()
@@ -63,48 +71,48 @@ export default function RegisterPage() {
   }
 
   return (
-    <section className="card auth-card">
-      <h1>Create an account</h1>
-      <p className="muted">Join HustleHub+ to hire talent or sell your skills.</p>
-
+    <AuthLayout title="Create your account" subtitle="Join as a client to hire, or as a freelancer to get booked.">
       <Alert>{error}</Alert>
 
       <form onSubmit={handleSubmit} noValidate>
+        <fieldset className="role-cards">
+          <legend>I want to</legend>
+          {ROLE_OPTIONS.map((option) => (
+            <label key={option.value} className={`role-card${form.role === option.value ? ' selected' : ''}`}>
+              <input
+                type="radio"
+                name="role"
+                value={option.value}
+                checked={form.role === option.value}
+                onChange={handleChange}
+              />
+              <Icon name={option.icon} size={20} />
+              <span className="role-card-text">
+                <strong>{option.title}</strong>
+                <span>{option.text}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
         <label htmlFor="fullName">Full name</label>
         <input id="fullName" name="fullName" autoComplete="name" value={form.fullName} onChange={handleChange} />
 
         <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" value={form.email} onChange={handleChange} />
-
-        <fieldset className="role-choice">
-          <legend>I want to</legend>
-          <label>
-            <input
-              type="radio"
-              name="role"
-              value={ROLES.CLIENT}
-              checked={form.role === ROLES.CLIENT}
-              onChange={handleChange}
-            />
-            Hire freelancers (Client)
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="role"
-              value={ROLES.FREELANCER}
-              checked={form.role === ROLES.FREELANCER}
-              onChange={handleChange}
-            />
-            Offer my services (Freelancer)
-          </label>
-        </fieldset>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={form.email}
+          onChange={handleChange}
+        />
 
         <label htmlFor="password">Password</label>
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="new-password"
           value={form.password}
           onChange={handleChange}
@@ -115,23 +123,22 @@ export default function RegisterPage() {
         </p>
 
         <label htmlFor="confirmPassword">Confirm password</label>
-        <input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           value={form.confirmPassword}
           onChange={handleChange}
         />
 
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
           {submitting ? 'Creating account…' : 'Sign up'}
         </button>
       </form>
 
-      <p className="muted small">
+      <p className="auth-switch">
         Already have an account? <Link to="/login">Log in</Link>
       </p>
-    </section>
+    </AuthLayout>
   )
 }

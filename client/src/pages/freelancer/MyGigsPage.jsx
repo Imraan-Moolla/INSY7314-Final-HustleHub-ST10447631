@@ -11,7 +11,7 @@ export default function MyGigsPage() {
   const [mode, setMode] = useState(null) // null | { type: 'create' } | { type: 'edit', gig }
   const [notice, setNotice] = useState('')
   const [actionError, setActionError] = useState('')
-  const [deletingId, setDeletingId] = useState(null)
+  const [busyId, setBusyId] = useState(null)
 
   // Load only the logged-in freelancer's gigs (the server filters by the token)
   useEffect(() => {
@@ -31,16 +31,24 @@ export default function MyGigsPage() {
     }
   }, [])
 
-  function openCreate() {
+  function clearMessages() {
     setNotice('')
     setActionError('')
+  }
+
+  function openCreate() {
+    clearMessages()
     setMode({ type: 'create' })
   }
 
   function openEdit(gig) {
-    setNotice('')
-    setActionError('')
+    clearMessages()
     setMode({ type: 'edit', gig })
+  }
+
+  function replaceGig(updated) {
+    const id = getId(updated)
+    setResult((prev) => ({ ...prev, gigs: prev.gigs.map((g) => (getId(g) === id ? updated : g)) }))
   }
 
   // Passed to GigForm as onSubmit. If these throw, GigForm shows the error.
@@ -52,31 +60,45 @@ export default function MyGigsPage() {
   }
 
   async function handleUpdate(values) {
-    const id = getId(mode.gig)
-    const data = await api.updateGig(id, values)
-    setResult((prev) => ({
-      ...prev,
-      gigs: prev.gigs.map((g) => (getId(g) === id ? data.gig : g)),
-    }))
+    const data = await api.updateGig(getId(mode.gig), values)
+    replaceGig(data.gig)
     setMode(null)
     setNotice('Gig updated.')
+  }
+
+  // Pausing hides the gig from Browse and stops new bookings, but keeps
+  // existing bookings and transactions intact.
+  async function handleTogglePause(gig) {
+    const id = getId(gig)
+    const pausing = gig.isActive !== false
+    clearMessages()
+    setBusyId(id)
+    try {
+      const data = await api.updateGig(id, { isActive: !pausing })
+      replaceGig(data.gig)
+      setNotice(pausing ? 'Gig paused. It no longer appears in Browse.' : 'Gig is live again.')
+    } catch (err) {
+      setActionError(errorMessage(err))
+    } finally {
+      setBusyId(null)
+    }
   }
 
   async function handleDelete(gig) {
     if (!window.confirm(`Delete "${gig.title}"? This can't be undone.`)) return
 
     const id = getId(gig)
-    setNotice('')
-    setActionError('')
-    setDeletingId(id)
+    clearMessages()
+    setBusyId(id)
     try {
       await api.deleteGig(id)
       setResult((prev) => ({ ...prev, gigs: prev.gigs.filter((g) => getId(g) !== id) }))
       setNotice('Gig deleted.')
     } catch (err) {
+      // e.g. 409 "This gig has bookings, so it can't be deleted. Pause it instead…"
       setActionError(errorMessage(err))
     } finally {
-      setDeletingId(null)
+      setBusyId(null)
     }
   }
 
@@ -136,28 +158,38 @@ export default function MyGigsPage() {
         <div className="stack">
           {gigs.map((gig) => {
             const id = getId(gig)
+            const paused = gig.isActive === false
+            const busy = busyId === id
             return (
               <div key={id} className="card gig-row">
                 <div className="gig-row-info">
                   <Link to={`/gigs/${id}`}>{gig.title}</Link>
                   <div className="row-inline">
                     <span className="badge">{gig.category}</span>
-                    {gig.isActive === false && <span className="badge badge-muted">Inactive</span>}
+                    {paused && <span className="badge badge-muted">Paused</span>}
                     <span className="price">{formatPrice(gig.price)}</span>
                   </div>
                 </div>
 
                 <div className="gig-row-actions">
-                  <button type="button" className="btn btn-ghost" onClick={() => openEdit(gig)}>
+                  <button type="button" className="btn btn-ghost" onClick={() => openEdit(gig)} disabled={busy}>
                     Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => handleTogglePause(gig)}
+                    disabled={busy}
+                  >
+                    {paused ? 'Resume' : 'Pause'}
                   </button>
                   <button
                     type="button"
                     className="btn btn-danger"
                     onClick={() => handleDelete(gig)}
-                    disabled={deletingId === id}
+                    disabled={busy}
                   >
-                    {deletingId === id ? 'Deleting…' : 'Delete'}
+                    Delete
                   </button>
                 </div>
               </div>
