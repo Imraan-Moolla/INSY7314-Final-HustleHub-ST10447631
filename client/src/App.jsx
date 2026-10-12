@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+﻿import { Navigate, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
 import LoginPage from './pages/auth/LoginPage'
@@ -9,6 +9,7 @@ import MyBookingsPage from './pages/client/MyBookingsPage'
 import MyGigsPage from './pages/freelancer/MyGigsPage'
 import ReceivedBookingsPage from './pages/freelancer/ReceivedBookingsPage'
 import IncomePage from './pages/freelancer/IncomePage'
+import ProfilePage from './pages/account/ProfilePage'
 import ForbiddenPage from './pages/errors/ForbiddenPage'
 import NotFoundPage from './pages/errors/NotFoundPage'
 import { useAuth } from './auth/useAuth'
@@ -38,6 +39,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/gigs" element={<GigListPage />} />
             <Route path="/gigs/:id" element={<GigDetailPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
           {/* Clients only */}
