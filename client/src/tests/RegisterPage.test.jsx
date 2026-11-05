@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router-dom'
 import RegisterPage from '../pages/auth/RegisterPage'
 import { api } from '../api'
+import { getToken } from '../auth/tokenStore'
 import { renderAt, TEST_USERS } from './testUtils'
 
 vi.mock('../api', async (importOriginal) => {
@@ -16,6 +17,7 @@ function renderRegister() {
     '/register',
     <>
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/login" element={<p>Login page</p>} />
       <Route path="/gigs" element={<p>Browse gigs page</p>} />
       <Route path="/my-gigs" element={<p>My gigs page</p>} />
     </>,
@@ -52,7 +54,8 @@ describe('RegisterPage', () => {
     expect(api.register).not.toHaveBeenCalled()
   })
 
-  it('registers a freelancer with the chosen role and goes to My gigs', async () => {
+  it('creates the account with the chosen role, saves no session and sends the user to log in', async () => {
+    // The API still returns a token on register, but the app must not store it
     api.register.mockResolvedValue({ success: true, token: 'abc', user: TEST_USERS.freelancer })
     const user = userEvent.setup()
     renderRegister()
@@ -68,6 +71,7 @@ describe('RegisterPage', () => {
       confirmPassword: 'Password123',
       role: 'freelancer',
     })
-    expect(await screen.findByText('My gigs page')).toBeInTheDocument()
+    expect(await screen.findByText('Login page')).toBeInTheDocument()
+    expect(getToken()).toBeNull() // not logged in until they log in themselves
   })
 })
