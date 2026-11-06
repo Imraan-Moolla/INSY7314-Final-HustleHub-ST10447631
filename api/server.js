@@ -10,6 +10,8 @@ const connectDB = require('./config/db');
 const { generalLimiter } = require('./middleware/rateLimiter');
 const sanitizeRequest = require('./middleware/sanitize');
 const { securityHeaders, noStore } = require('./config/security');
+const requestLogger = require('./middleware/requestLogger');
+const logger = require('./utils/logger');
 
 const app = express();
 
@@ -36,6 +38,8 @@ app.use(
     credentials: true,
   })
 );
+
+app.use(requestLogger);
 
 // parse JSON bodies, capped at 10kb to prevent oversized-payload abuse
 app.use(express.json({ limit: '10kb' }));
@@ -76,10 +80,11 @@ const keyPath = process.env.SSL_KEY_PATH || path.join(__dirname, 'certs', 'local
 const certPath = process.env.SSL_CERT_PATH || path.join(__dirname, 'certs', 'localhost-cert.pem');
 
 if (!fs.existsSync(keyPath) || !fs.existsSync(certPath)) {
-  console.error('[server] HTTPS certificate not found. This API only runs over HTTPS.');
-  console.error(`[server] Expected key:  ${keyPath}`);
-  console.error(`[server] Expected cert: ${certPath}`);
-  console.error('[server] Generate a certificate (see README setup) and restart.');
+  logger.error('HTTPS certificate not found. This API only runs over HTTPS. Generate a certificate (see README setup) and restart.', {
+    event: 'server.cert_missing',
+    keyPath,
+    certPath,
+  });
   process.exit(1);
 }
 
@@ -90,6 +95,6 @@ const httpsOptions = {
 
 connectDB().then(() => {
   https.createServer(httpsOptions, app).listen(PORT, () => {
-    console.log(`[server] HustleHub+ API listening on https://localhost:${PORT}`);
+    logger.info(`HustleHub+ API listening on https://localhost:${PORT}`, { event: 'server.started', port: Number(PORT) });
   });
 });
