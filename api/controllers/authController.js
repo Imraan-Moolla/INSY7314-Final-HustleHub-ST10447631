@@ -1,4 +1,5 @@
 const authService = require('../services/authService');
+const logger = require('../utils/logger');
 
 // controller stays thin — just handles req/res, all the actual logic is in authService
 
@@ -7,6 +8,8 @@ const authService = require('../services/authService');
 async function register(req, res, next) {
     try {
         const { token, user } = await authService.registerUser(req.body);
+
+        logger.info('User registered', { event: 'auth.register.success', userId: user.id, role: user.role });
 
         return res.status(201).json({
             success: true,
@@ -28,6 +31,8 @@ async function login(req, res, next) {
     try {
         const { token, user } = await authService.loginUser(req.body);
 
+        logger.info('Login succeeded', { event: 'auth.login.success', userId: user.id, role: user.role, ip: req.ip });
+
         return res.status(200).json({
             success: true,
             message: 'Login successful',
@@ -35,6 +40,9 @@ async function login(req, res, next) {
             user,
         });
     } catch (err) {
+        if (err.status === 401) {
+            logger.warn('Login failed', { event: 'auth.login.failed', reason: 'invalid_credentials', ip: req.ip });
+        }
         next(err);
     }
 }

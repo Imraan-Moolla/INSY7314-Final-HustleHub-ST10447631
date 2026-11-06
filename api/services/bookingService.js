@@ -15,6 +15,7 @@ const Gig = require('../models/Gig');
 const Booking = require('../models/Booking');
 const Transaction = require('../models/Transaction');
 const AppError = require('../utils/AppError');
+const logger = require('../utils/logger');
 
 async function createBooking({ clientId, gigId, notes }) {
   // Inactive gigs can't be booked, so they look the same as a missing gig.
@@ -43,11 +44,27 @@ async function createBooking({ clientId, gigId, notes }) {
       status: 'completed',
     });
 
+    logger.info('Booking created', {
+      event: 'booking.created', bookingId: String(booking._id), gigId: String(gig._id),
+      clientId: String(clientId), freelancerId: String(gig.freelancer),
+    });
+    logger.info('Transaction created', {
+      event: 'transaction.created', transactionId: String(transaction._id), bookingId: String(booking._id),
+      amount: transaction.amount, currency: transaction.currency,
+    });
+
     return { booking, transaction };
   } catch (err) {
+    logger.error('Booking failed; rolling back', {
+      event: 'booking.failed', stage: 'transaction', bookingId: String(booking._id), error: err.message,
+    });
     // Undo the booking so a booking never exists without its transaction.
     // This avoids needing a replica-set transaction.
-    await Booking.findByIdAndDelete(booking._id).catch(() => {});
+    await Booking.findByIdAndDelete(booking._id).catch((rollbackErr) => {
+      logger.error('Booking rollback failed', {
+        event: 'booking.failed', stage: 'rollback', bookingId: String(booking._id), error: rollbackErr.message,
+      });
+    });
     throw err;
   }
 }

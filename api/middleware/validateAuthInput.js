@@ -6,6 +6,8 @@
  * Both normalise email (lowercase, trimmed) before passing control on.
  */
 
+const logger = require('../utils/logger');
+
 // Roles anyone can pick when signing up. 'admin' is deliberately missing:
 // admin accounts are created only by the seed script.
 const SELF_SERVICE_ROLES = ['client', 'freelancer'];
@@ -100,6 +102,7 @@ const validateLoginInput = (req, res, next) => {
   const { email, password } = req.body || {};
 
   if (!email || !password) {
+    logger.warn('Login failed', { event: 'auth.login.failed', reason: 'missing_fields', ip: req.ip });
     return res.status(400).json({
       success: false,
       message: 'Email and password are required'

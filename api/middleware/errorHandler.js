@@ -5,12 +5,12 @@
  * failure: respond 500 with a generic message and log the real error
  * server-side only.
  */
+const logger = require('../utils/logger');
+const logPath = require('../utils/logPath');
+
 const errorHandler = (err, req, res, next) => {
     // Headers already sent means we can't write JSON any more; let Express close the connection.
     if (res.headersSent) return next(err);
-
-    // The real error goes to the server log only, never to the client.
-    console.error(`[error] ${req.method} ${req.originalUrl}`, err);
 
     // Default: unknown failure, generic message.
     let status = 500;
@@ -45,6 +45,18 @@ const errorHandler = (err, req, res, next) => {
         status = err.status;
         message = err.message;
     }
+
+    const echoesInput = Boolean(err.type)
+        || err.name === 'CastError' || err.name === 'ValidationError' || err.code === 11000;
+    logger.log(status >= 500 ? 'error' : 'warn', 'Request error', {
+        event: 'error.unhandled',
+        name: err.name,
+        message: echoesInput ? (err.type || err.name) : err.message,
+        statusCode: status,
+        method: req.method,
+        path: logPath(req),
+        stack: echoesInput ? undefined : err.stack,
+    });
 
     res.status(status).json({ success: false, message });
 };
