@@ -8,7 +8,7 @@ runs:
       shell: bash
       working-directory: api
       run: |
-        node server.js > ../api.log 2>&1 &
+        node server.js >> ../api.log 2>&1 &
         echo $! > ../api.pid
         for i in $(seq 1 30); do
           if curl -ksf https://localhost:4000/api/health > /dev/null; then

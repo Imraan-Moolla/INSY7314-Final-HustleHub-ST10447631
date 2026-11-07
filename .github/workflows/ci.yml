@@ -75,7 +75,7 @@ jobs:
       - name: Build the production bundle
         run: npm run build
 
-    newman:
+  newman:
     name: API tests - Newman with MongoDB
     runs-on: ubuntu-latest
     defaults:
@@ -131,8 +131,12 @@ jobs:
         run: npm run test:api
 
       # Rate-limit counters live in memory, so restart the API for a clean slate.
-      - name: Restart the API
-        run: kill "$(cat ../api.pid)"
+      # Wait until the old process has really exited so the port is free again.
+      - name: Stop the API
+        run: |
+          kill "$(cat ../api.pid)"
+          while kill -0 "$(cat ../api.pid)" 2>/dev/null; do sleep 0.5; done
+
       - name: Start the API again
         uses: ./.github/actions/start-api
 
