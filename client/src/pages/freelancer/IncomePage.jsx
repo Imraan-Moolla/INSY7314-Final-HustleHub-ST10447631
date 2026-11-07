@@ -22,8 +22,29 @@ const MONTH_NAMES = [
 
 const sum = (list) => list.reduce((total, t) => total + t.amount, 0)
 
-// Three calls, all filtered to the logged-in freelancer by the backend:
-// - income summary  -> all-time totals and per-gig breakdown
+// Percentages come from the API in two shapes: marginalRate is a fraction
+// (0.18 = 18%), effectiveRate is already a percentage (6.12 = 6.12%).
+const formatRate = (fraction) => `${Math.round((Number(fraction) || 0) * 100)}%`
+const formatPercent = (percent) => `${(Number(percent) || 0).toFixed(2)}%`
+
+// "2026-03-01T00:00:00.000Z" -> "1 March 2026"
+const formatPeriod = (iso) => {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return `${date.getUTCDate()} ${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCFullYear()}`
+}
+
+// The API returns the period end as an exclusive boundary (1 March of the
+// following year). Showing the day before is what a person expects to read.
+const formatPeriodEnd = (iso) => {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  date.setUTCDate(date.getUTCDate() - 1)
+  return formatPeriod(date.toISOString())
+}
+
+// Four calls, all filtered to the logged-in freelancer by the backend:
+// - income summary  -> all-time totals, per-gig breakdown and the tax estimate
 // - transactions    -> every payment with its date (for the chart and table)
 // - received bookings -> client names to show next to each payment
 const loadIncome = () =>
@@ -53,6 +74,9 @@ const loadIncome = () =>
           total: row.income ?? 0,
           count: row.transactionCount ?? 0,
         })),
+        // The SARS estimate for the current tax year. Calculated entirely on
+        // the server so the figures cannot be altered from the browser.
+        tax: incomeData.tax ?? null,
         transactions,
       }
     },
@@ -69,6 +93,7 @@ export default function IncomePage() {
   const now = new Date()
   const transactions = data?.transactions ?? []
   const byGig = data?.byGig ?? []
+  const tax = data?.tax ?? null
 
   // Years to choose from: this year plus any year with income
   const years = [...new Set([now.getFullYear(), ...transactions.map((t) => t.date.getFullYear())])].sort(
@@ -91,6 +116,10 @@ export default function IncomePage() {
   const count = data?.count ?? 0
   const average = count > 0 ? total / count : 0
   const maxGigTotal = Math.max(...byGig.map((g) => g.total), 0)
+
+  // Share of this tax year's earnings taken by tax, for the split bar.
+  const taxShare = tax && tax.grossIncome > 0 ? (tax.estimatedTax / tax.grossIncome) * 100 : 0
+  const netShare = 100 - taxShare
 
   // Table filters
   const query = search.trim().toLowerCase()
@@ -152,6 +181,100 @@ export default function IncomePage() {
               <span className="stat-value">{formatPrice(average)}</span>
             </div>
           </div>
+
+          {/*
+            Tax estimate. Deliberately separate from the year picker above:
+            the SA tax year runs 1 March to the end of February, so it does
+            not line up with the calendar years in that dropdown.
+          */}
+          {tax && (
+            <div className="card tax-card">
+              <div className="chart-card-head">
+                <h2>Tax estimate · {tax.taxYear} tax year</h2>
+                <p className="muted small">
+                  {formatPeriod(tax.periodStart)} to {formatPeriodEnd(tax.periodEnd)}
+                </p>
+              </div>
+
+              {tax.grossIncome === 0 ? (
+                <p className="muted">
+                  No earnings recorded in the {tax.taxYear} tax year yet. Bookings completed from{' '}
+                  {formatPeriod(tax.periodStart)} onwards will appear here.
+                </p>
+              ) : (
+                <>
+                  <div className="stats tax-stats">
+                    <div className="stat">
+                      <span className="stat-label">Earned this tax year</span>
+                      <span className="stat-value">{formatPrice(tax.grossIncome)}</span>
+                    </div>
+                    <div className="stat">
+                      <span className="stat-label">Estimated tax</span>
+                      <span className="stat-value tax-due">{formatPrice(tax.estimatedTax)}</span>
+                    </div>
+                    <div className="stat">
+                      <span className="stat-label">Estimated take-home</span>
+                      <span className="stat-value tax-net">{formatPrice(tax.netIncome)}</span>
+                    </div>
+                    <div className="stat">
+                      <span className="stat-label">Effective rate</span>
+                      <span className="stat-value">{formatPercent(tax.effectiveRate)}</span>
+                    </div>
+                  </div>
+
+                  <div className="tax-split" role="img" aria-label={`Take-home ${formatPercent(netShare)}, tax ${formatPercent(taxShare)}`}>
+                                        <div className="tax-split-net" style={{ width: `${netShare}%` }} />
+                    {tax.estimatedTax > 0 && (
+                      <div className="tax-split-tax" style={{ width: `${taxShare}%` }} />
+                    )}
+                  </div>
+                  <div className="tax-legend">
+                    <span>
+                      <i className="swatch swatch-net" aria-hidden="true" /> Take-home {formatPercent(netShare)}
+                    </span>
+                    <span>
+                      <i className="swatch swatch-tax" aria-hidden="true" /> Tax {formatPercent(taxShare)}
+                    </span>
+                  </div>
+
+                  <dl className="glance tax-breakdown">
+                    <div>
+                      <dt>Tax before rebate</dt>
+                      <dd>{formatPrice(tax.taxBeforeRebates)}</dd>
+                    </div>
+                    <div>
+                      <dt>Primary rebate</dt>
+                      <dd>-{formatPrice(tax.rebate)}</dd>
+                    </div>
+                    <div>
+                      <dt>Marginal rate</dt>
+                      <dd>{formatRate(tax.marginalRate)}</dd>
+                    </div>
+                    <div>
+                      <dt>Tax threshold</dt>
+                      <dd>{formatPrice(tax.taxThreshold)}</dd>
+                    </div>
+                  </dl>
+
+                  {tax.belowThreshold ? (
+                    <p className="muted small">
+                      Your earnings are below the {formatPrice(tax.taxThreshold)} tax threshold for this year, so no
+                      tax is estimated. The threshold is the point at which the primary rebate no longer covers the
+                      full bill.
+                    </p>
+                  ) : (
+                    <p className="muted small">
+                      Your marginal rate is the rate on your next rand earned. Your effective rate is what you
+                      actually pay across everything, and is lower because the lower brackets and the rebate are
+                      applied first.
+                    </p>
+                  )}
+                </>
+              )}
+
+              <p className="muted small tax-disclaimer">{tax.disclaimer}</p>
+            </div>
+          )}
 
           {count === 0 ? (
             <div className="card empty">
