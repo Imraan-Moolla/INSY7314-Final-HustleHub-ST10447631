@@ -24,12 +24,14 @@ async function register(req, res, next) {
 
 
 
-// Login controller: handles POST /api/auth/login 
-// — passes the body to authService and returns the token + user on success
+// Login controller: handles POST /api/auth/login
+// — passes the body to authService and returns the token + user on success.
+// req.ip is passed separately so the service can record it in the audit
+// trail if this attempt locks the account.
 
 async function login(req, res, next) {
     try {
-        const { token, user } = await authService.loginUser(req.body);
+        const { token, user } = await authService.loginUser(req.body, { ip: req.ip });
 
         logger.info('Login succeeded', { event: 'auth.login.success', userId: user.id, role: user.role, ip: req.ip });
 
@@ -41,7 +43,14 @@ async function login(req, res, next) {
         });
     } catch (err) {
         if (err.status === 401) {
-            logger.warn('Login failed', { event: 'auth.login.failed', reason: 'invalid_credentials', ip: req.ip });
+            // The client always gets the same generic 401. The real reason
+            // (invalid_credentials or account_locked) goes to the log only.
+            logger.warn('Login failed', {
+                event: 'auth.login.failed',
+                reason: err.logReason || 'invalid_credentials',
+                userId: err.logUserId || null,
+                ip: req.ip,
+            });
         }
         next(err);
     }
