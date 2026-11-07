@@ -29,11 +29,27 @@ async function listTransactions() {
 // freelancer filter here (unlike gigService.deleteGig). The admin role is
 // enforced by router.use(...) in adminRoutes, not in this function.
 // Past bookings keep their gigTitle snapshot, so history survives.
+// Returns the deleted gig so the audit trail can keep a snapshot of it.
 async function deleteGig(gigId) {
   const gig = await Gig.findByIdAndDelete(gigId);
   if (!gig) throw new AppError(404, 'Gig not found');
+  return gig;
 }
 
-module.exports = { listUsers, listTransactions, deleteGig };
+// Admin unlock (ties feature 1 to feature 2): clears the lockout and the
+// failed-attempt counter for one account. returnDocument 'before' returns the document as
+// it was BEFORE the update, which tells us whether it was actually locked.
+async function unlockUser(userId) {
+  const before = await User.findOneAndUpdate(
+    { _id: userId },
+    { $set: { failedLoginAttempts: 0, lockUntil: null } },
+    { returnDocument: 'before' }
+  ).select('+failedLoginAttempts +lockUntil');
 
+  if (!before) throw new AppError(404, 'User not found');
 
+  const wasLocked = Boolean(before.lockUntil && before.lockUntil.getTime() > Date.now());
+  return { user: before.toJSON(), wasLocked, previousFailedAttempts: before.failedLoginAttempts || 0 };
+}
+
+module.exports = { listUsers, listTransactions, deleteGig, unlockUser };
