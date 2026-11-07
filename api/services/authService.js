@@ -3,6 +3,7 @@ const generateToken = require('../utils/generateToken');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
+const auditService = require('./auditService');
 
 /**
  * Auth service
@@ -97,6 +98,15 @@ async function recordFailedAttempt(user, ip) {
         ip,
     });
 
+    await auditService.record({
+        action: 'auth.account_locked',
+        actorId: null,
+        actorRole: 'system',
+        targetType: 'user',
+        targetId: user._id,
+        ip,
+        details: { attempts: LOCKOUT_MAX_ATTEMPTS, lockedUntil: lockUntil.toISOString() },
+    });
 }
 
 /**
@@ -160,4 +170,5 @@ async function getUserProfile(userId) {
     return { user: user.toJSON() };
 }
 
-module.exports = { registerUser, loginUser, getUserProfile, LOCKOUT_MAX_ATTEMPTS, LOCKOUT_DURATION_MS };
+module.exports = { registerUser, loginUser, getUserProfile, LOCKOUT_MAX_ATTEMPTS, 
+LOCKOUT_DURATION_MS };
