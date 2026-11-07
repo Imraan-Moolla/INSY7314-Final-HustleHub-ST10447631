@@ -124,6 +124,15 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
             -keyout certs/localhost-key.pem -out certs/localhost-cert.pem
 
+            # The main suite sends 13 register calls, more than the real limit of 10 per hour,
+      # so it runs with relaxed limits. The rate limit suite restarts with the real defaults.
+      - name: Relax rate limits for the main suite
+        run: |
+          echo "RATE_LIMIT_MAX=1000" >> "$GITHUB_ENV"
+          echo "LOGIN_RATE_LIMIT_MAX=1000" >> "$GITHUB_ENV"
+          echo "REGISTER_RATE_LIMIT_MAX=1000" >> "$GITHUB_ENV"
+          echo "BOOKING_RATE_LIMIT_MAX=1000" >> "$GITHUB_ENV"
+
       - name: Start the API
         uses: ./.github/actions/start-api
 
@@ -136,6 +145,14 @@ jobs:
         run: |
           kill "$(cat ../api.pid)"
           while kill -0 "$(cat ../api.pid)" 2>/dev/null; do sleep 0.5; done
+
+      # Back to the real limits, so the rate limit suite tests what we actually ship.
+      - name: Restore the real rate limits
+        run: |
+          echo "RATE_LIMIT_MAX=100" >> "$GITHUB_ENV"
+          echo "LOGIN_RATE_LIMIT_MAX=5" >> "$GITHUB_ENV"
+          echo "REGISTER_RATE_LIMIT_MAX=10" >> "$GITHUB_ENV"
+          echo "BOOKING_RATE_LIMIT_MAX=20" >> "$GITHUB_ENV"
 
       - name: Start the API again
         uses: ./.github/actions/start-api
