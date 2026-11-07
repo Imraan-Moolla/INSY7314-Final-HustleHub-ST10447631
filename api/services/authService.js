@@ -81,7 +81,7 @@ async function recordFailedAttempt(user, ip) {
     const updated = await User.findOneAndUpdate(
         { _id: user._id },
         { $inc: { failedLoginAttempts: 1 } },
-        { new: true }
+        { returnDocument: 'after' }
     ).select('+failedLoginAttempts');
 
     if (!updated || updated.failedLoginAttempts < LOCKOUT_MAX_ATTEMPTS) return;
