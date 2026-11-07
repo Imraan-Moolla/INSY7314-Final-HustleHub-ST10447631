@@ -91,6 +91,7 @@ Controller too service to model is done by design: and evevery layer can be test
 | `GET /api/income/summary` | | 403 | yes (own) | 403 |
 | `GET /api/admin/users`, `GET /api/admin/transactions` | | 403 | 403 | yes |
 | `DELETE /api/admin/gigs/:id` | | 403 | 403 | yes |
+| `GET /api/admin/audit`, `POST /api/admin/users/:id/unlock` | | 403 | 403 | yes |
 
 Ownersship rules:
 
@@ -160,6 +161,48 @@ Both limits come from `.env` (`LOCKOUT_MAX_ATTEMPTS=5`, `LOCKOUT_DURATION_MS=900
 **Files:** `api/models/User.js`, `api/services/authService.js`, `api/controllers/authController.js`
 
 **Tests:** `api/services/__tests__/authService.lockout.test.js` (8 Jest unit tests, run by `npm test` in `api`, no database needed): the counter, the lock on the 5th failure, the correct password refused while locked with the same generic 401, the lock not being extended by more guesses, expiry, and unknown emails getting the identical response.
+
+### Feature 2: Admin audit trail
+
+**The problem it solves.** The admin is the most powerful role: it can see every user and every transaction and can delete any gig. Without a record of what admins do, a misused or stolen admin account leaves no trace. The audit trail records **who did what, to what, when and from where** for every admin action and every account lockout.
+
+**What is recorded**
+
+| Action | When |
+|---|---|
+| `auth.account_locked` | An account is locked automatically (actor: `system`) |
+| `admin.users_viewed` | An admin lists users |
+| `admin.transactions_viewed` | An admin lists transactions |
+| `admin.gig_deleted` | An admin deletes a gig (a snapshot of the title and owner is kept, because the gig no longer exists) |
+| `admin.user_unlocked` | An admin unlocks an account |
+| `admin.audit_viewed` | An admin reads the audit trail itself |
+
+Each entry stores the action, the actor (taken from the verified JWT, never from the request body), the actor's role, the target type and ID, the IP address, a small `details` object and the time.
+
+**Reading it:** `GET /api/admin/audit?page=1&limit=20&action=auth.account_locked`, admin only, newest first. `limit` is capped at 50, `action` must be one of the actions above, and unknown query parameters are rejected with 400. Actors are shown by name only.
+
+**Design decisions**
+
+- **Append-only.** Mongoose hooks on the `AuditLog` model reject every update and delete, and there is no route to edit or remove an entry. An audit trail that can be edited cannot be trusted.
+- **Two copies.** Each entry is also written to the Winston logger as `audit.<action>` and sent on to Grafana Cloud. Even someone with direct database access cannot quietly remove the evidence.
+- **Recorded after success.** The entry is written only after the action has succeeded, so the trail shows what actually happened, not what was attempted.
+- **Never breaks the request.** If writing the audit entry fails, the failure is logged as an error (`audit.write_failed`) instead of turning the admin's request into a 500.
+- **Protected by the existing admin guard.** The new routes sit in `adminRoutes.js` behind `router.use(requireAuth, requireRole('admin'))`, so clients and freelancers get 403.
+
+**Files:** `api/models/AuditLog.js`, `api/services/auditService.js`, `api/middleware/validateAdminInput.js`, `api/controllers/adminController.js`, `api/services/adminService.js`, `api/routes/adminRoutes.js`
+
+### New endpoints
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/admin/audit` | admin. `page`, `limit` (max 50), `action`. Newest first |
+| POST | `/api/admin/users/:id/unlock` | admin. Clears a lockout. 400 bad ID, 404 unknown user |
+
+### Testing the features
+
+`postman/HustleHub-Part3-Security.postman_collection.json` (25 requests) covers: 5 wrong passwords lock the account; the correct password is refused while locked with the identical generic 401; an unknown email gets the same response; the lockout appears in the audit trail with actor `system`; 401 without a token and 403 for a client on the audit and unlock routes; 400 for a bad limit, an unknown action, an unknown query parameter and a malformed ID; 404 for an unknown user; the admin unlock works and the user can log in again; the unlock is audited with the admin's name and no email; viewing users is audited.
+
+Restart the API with `LOGIN_RATE_LIMIT_MAX=20` before this run. The collection makes 7 failed logins from one IP, and the default per-IP limit of 5 would answer 429 before the lockout can be shown. Like the existing admin run, run it with the CLI reporter only so admin credentials never land in a saved report.
 
 ### HTTPS 
 
@@ -275,6 +318,8 @@ Stattus coddes: `400` validation, `401` missing or bad token, `403` wrong role, 
 | GET | `/api/admin/users` | admin. Maxx 100, no hasshes |
 | GET | `/api/admin/transactions` | admin. Max 100, names only |
 | DELETE | `/api/admin/gigs/:id` | admin. Delletes any gig |
+| GET | `/api/admin/audit` | admin. Audit trail, newest first. `page`, `limit` (max 50), `action` |
+| POST | `/api/admin/users/:id/unlock` | admin. Clears an account lockout. 400 bad ID, 404 unknown user |
 | GET | `/api/health` | public |
 
 Exxample register body:
