@@ -124,7 +124,7 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
             -keyout certs/localhost-key.pem -out certs/localhost-cert.pem
 
-            # The main suite sends 13 register calls, more than the real limit of 10 per hour,
+      # The main suite sends 13 register calls, more than the real limit of 10 per hour,
       # so it runs with relaxed limits. The rate limit suite restarts with the real defaults.
       - name: Relax rate limits for the main suite
         run: |
@@ -239,50 +239,6 @@ jobs:
         if: always()
         run: docker compose --profile local-db down -v
 
-          # Dependency audit. Production dependencies must have ZERO known
-  # vulnerabilities (any finding fails the job). For all dependencies
-  # including dev tools, only a critical finding fails, because the known
-  # high findings sit inside Newman and its reporter, which never ship.
-  audit:
-    name: Audit - npm dependencies
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: API production dependencies (any finding fails)
-        working-directory: api
-        run: npm audit --omit=dev
-      - name: Client production dependencies (any finding fails)
-        working-directory: client
-        run: npm audit --omit=dev
-      - name: API all dependencies (critical fails)
-        working-directory: api
-        run: npm audit --audit-level=critical
-      - name: Client all dependencies (critical fails)
-        working-directory: client
-        run: npm audit --audit-level=critical
-
-  # Static security analysis of our own code. --error makes Semgrep exit
-  # non-zero on any finding, which fails the job. Same rule families as Part 2.
-  semgrep:
-    name: Semgrep - static security scan
-    runs-on: ubuntu-latest
-    container:
-      image: semgrep/semgrep
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run Semgrep
-        run: >
-          semgrep scan
-          --config p/javascript
-          --config p/nodejs
-          --config p/react
-          --config p/secrets
-          --metrics=off
-          --error
-          api client/src
   # Dependency audit. Production dependencies must have ZERO known
   # vulnerabilities (any finding fails the job). For all dependencies
   # including dev tools, only a critical finding fails, because the known
@@ -309,7 +265,7 @@ jobs:
         run: npm audit --audit-level=critical
 
   # Static security analysis of our own code. --error makes Semgrep exit
-  # non-zero on any finding, which fails the job. Same rule families as Part 2.
+  # non-zero on any finding, which fails the job.
   semgrep:
     name: Semgrep - static security scan
     runs-on: ubuntu-latest
