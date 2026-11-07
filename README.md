@@ -10,7 +10,7 @@ Takalani Nemuhuyuni – ST10440111
 Lofentse Moagi -ST10438345
 
 ## Youtube Video 
-https://www.youtube.com/watch?v=OZSFiJh297w
+
 
 ## Screenshots are found in the document uploaded on ARC and on github
 
@@ -128,6 +128,38 @@ t
 - **HTTPS is mandatory**: mentiond below
 - **Seccrets**: only in `.env`, which is git-ignoredc together with `*.pem`, `*.key` and `*.crt`. `.env.example` holds placeholders only.
 - **Dattabase**: MongoDB Atlas witth a leasst-privilege database user (`readWrite` on the application database only) and an IP allowlist with no `0.0.0.0/0` entry.
+
+## Part 3: Additional security features
+
+Part 3 adds two security features beyond the minimum requirements. Both are functional, tested in Postman, logged through the Winston logger (and so to Grafana), and they work together: the lockout feature records each lockout in the audit trail, and an admin uses the audit trail to find and unlock locked accounts.
+
+### Feature 1: Account lockout after repeated failed logins
+
+**The problem it solves.** The login rate limiter from Part 2 counts failed attempts **per IP address**. An attacker who spreads guesses over many IP addresses (a botnet or rotating proxies) never hits that limit and can keep guessing one account's password. Account lockout counts failed attempts **per account**, whichever IP they come from, so the two controls together cover both kinds of attack.
+
+**How it works**
+
+| Step | Behaviour |
+|---|---|
+| Wrong password | `failedLoginAttempts` on the user goes up by one. MongoDB `$inc` is atomic, so parallel guesses cannot slip past the limit together. |
+| 5th wrong password in a row | The account is locked for 15 minutes (`lockUntil`), and the counter goes back to zero. A warning is logged (`auth.account_locked`) and an audit entry is written. |
+| Any login while locked | Refused, **even with the correct password**. Extra guesses do not extend the lock, so an attacker cannot keep a victim locked out forever by guessing. |
+| Lock expires | The user gets a fresh set of 5 attempts. |
+| Successful login | The counter and any expired lock are cleared. |
+| Admin unlock | `POST /api/admin/users/:id/unlock` clears the lock straight away (audited). |
+
+Both limits come from `.env` (`LOCKOUT_MAX_ATTEMPTS=5`, `LOCKOUT_DURATION_MS=900000`).
+
+**Design decisions**
+
+- **No account enumeration.** A locked account returns the same `401 Invalid email or password` as a wrong password or an unknown email. A different status code (such as 423 Locked) would let an attacker find registered emails by failing 5 times and checking whether the 6th answer changes. The real reason (`invalid_credentials` or `account_locked`) is written to the log only.
+- **Equal timing.** bcrypt still runs for a locked account, and the unknown-email path performs a matching database write. A locked or unknown account therefore does not answer noticeably faster than a real one.
+- **Fields never leak.** `failedLoginAttempts` and `lockUntil` are `select: false` on the schema and are removed again in `toJSON`, the same two-layer protection as `passwordHash`.
+- **Trade-off.** Lockout lets an attacker who knows a victim's email lock that account on purpose (denial of service). The impact is limited because the lock lasts only 15 minutes, extra guesses do not extend it, an admin can unlock it, and every lockout appears in the audit trail and in Grafana.
+
+**Files:** `api/models/User.js`, `api/services/authService.js`, `api/controllers/authController.js`
+
+**Tests:** `api/services/__tests__/authService.lockout.test.js` (8 Jest unit tests, run by `npm test` in `api`, no database needed): the counter, the lock on the 5th failure, the correct password refused while locked with the same generic 401, the lock not being extended by more guesses, expiry, and unknown emails getting the identical response.
 
 ### HTTPS 
 
@@ -312,6 +344,3 @@ These maap to the OWASP Top 10 (2021) categories A03 Injection (XSS), A01 Broken
 **Remediation and rettesting.** Each fix was followed by a retest, and the Postman/Newman collections, the ZAP scans and the frontend tests were used as regression tests so that the fixes did not break login, authorization or the booking flow.
 f
 Screenshots and the full evidence write-up arce in the evidence document.
-
-
-
