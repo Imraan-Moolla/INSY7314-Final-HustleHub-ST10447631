@@ -1,0 +1,57 @@
+name: hustlehub
+
+services:
+  api:
+    build: ./api
+    image: hustlehub-api
+    ports:
+      - "4000:4000"
+    env_file: ./api/.env
+    environment:
+      PORT: "4000"
+      SSL_KEY_PATH: /app/certs/localhost-key.pem
+      SSL_CERT_PATH: /app/certs/localhost-cert.pem
+    volumes:
+      - ./api/certs:/app/certs:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('https').get({ host: 'localhost', port: 4000, path: '/api/health', rejectUnauthorized: false }, (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+      retries: 3
+    depends_on:
+      mongo:
+        condition: service_healthy
+        required: false
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: https://localhost:4000/api
+    image: hustlehub-client
+    ports:
+      - "5173:8080"
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:7
+    profiles: ["local-db"]
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      start_interval: 2s
+      retries: 10
+
+volumes:
+  mongo-data:

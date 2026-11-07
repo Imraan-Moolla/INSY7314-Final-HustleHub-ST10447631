@@ -135,6 +135,11 @@ jobs:
 
       - name: Start the API
         uses: ./.github/actions/start-api
+        env:
+          RATE_LIMIT_MAX: 10000
+          LOGIN_RATE_LIMIT_MAX: 1000
+          REGISTER_RATE_LIMIT_MAX: 1000
+          BOOKING_RATE_LIMIT_MAX: 1000
 
       - name: Newman - main suite
         run: npm run test:api
@@ -169,3 +174,67 @@ jobs:
           path: |
             postman/reports/
             api.log
+
+  docker:
+    name: Docker - build and run the compose stack
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Generate a self-signed certificate
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
+            -keyout api/certs/localhost-key.pem -out api/certs/localhost-cert.pem
+          chmod 644 api/certs/localhost-key.pem api/certs/localhost-cert.pem
+
+      - name: Write a throwaway api/.env
+        run: |
+          SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SECRET"
+          cat > api/.env <<EOF
+          PORT=4000
+          CLIENT_ORIGIN=http://localhost:5173
+          MONGO_URI=mongodb://mongo:27017/hustlehub
+          JWT_SECRET=$SECRET
+          JWT_EXPIRES_IN=15m
+          SSL_KEY_PATH=/app/certs/localhost-key.pem
+          SSL_CERT_PATH=/app/certs/localhost-cert.pem
+          RATE_LIMIT_MAX=10000
+          LOGIN_RATE_LIMIT_MAX=10000
+          REGISTER_RATE_LIMIT_MAX=10000
+          BOOKING_RATE_LIMIT_MAX=10000
+          EOF
+
+      - name: Build and start the stack
+        run: docker compose --profile local-db up --build -d --wait --wait-timeout 180
+
+      - name: Check both containers answer
+        run: |
+          curl -ksSf -o /dev/null https://localhost:4000/api/health
+          curl -sSf -o /dev/null http://localhost:5173/
+          curl -sSf -o /dev/null http://localhost:5173/income
+          curl -sSI http://localhost:5173/ | grep -qi '^content-security-policy:'
+
+      - name: Install dependencies
+        working-directory: api
+        run: npm ci
+
+      - name: Newman - main suite against the containers
+        working-directory: api
+        run: npm run test:api
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose --profile local-db logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose --profile local-db down -v
