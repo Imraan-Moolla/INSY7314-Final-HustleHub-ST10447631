@@ -1,0 +1,22 @@
+name: Start API
+description: Start the HustleHub API over HTTPS in the background and wait until /api/health answers
+
+runs:
+  using: composite
+  steps:
+    - name: Start and wait for the API
+      shell: bash
+      working-directory: api
+      run: |
+        node server.js > ../api.log 2>&1 &
+        echo $! > ../api.pid
+        for i in $(seq 1 30); do
+          if curl -ksf https://localhost:4000/api/health > /dev/null; then
+            echo "API is up"
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "API did not start. Log follows:"
+        cat ../api.log
+        exit 1

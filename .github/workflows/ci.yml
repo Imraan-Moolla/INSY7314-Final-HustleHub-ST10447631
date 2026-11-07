@@ -74,3 +74,77 @@ jobs:
 
       - name: Build the production bundle
         run: npm run build
+
+    newman:
+    name: API tests - Newman with MongoDB
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    # Throwaway MongoDB for this run. The shared Atlas database is never touched.
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: development
+      PORT: 4000
+      CLIENT_ORIGIN: http://localhost:5173
+      MONGO_URI: mongodb://localhost:27017/hustlehub_ci
+      JWT_EXPIRES_IN: 15m
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create a throwaway JWT secret
+        run: |
+          SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SECRET"
+          echo "JWT_SECRET=$SECRET" >> "$GITHUB_ENV"
+
+      # The API refuses to start without a cert, so make a one-day self-signed one.
+      - name: Generate a self-signed certificate
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
+            -keyout certs/localhost-key.pem -out certs/localhost-cert.pem
+
+      - name: Start the API
+        uses: ./.github/actions/start-api
+
+      - name: Newman - main suite
+        run: npm run test:api
+
+      # Rate-limit counters live in memory, so restart the API for a clean slate.
+      - name: Restart the API
+        run: kill "$(cat ../api.pid)"
+      - name: Start the API again
+        uses: ./.github/actions/start-api
+
+      - name: Newman - rate limit suite
+        run: npm run test:api:ratelimit
+
+      # always() so the reports and log are saved even when a test fails
+      - name: Upload Newman reports and API log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-reports
+          path: |
+            postman/reports/
+            api.log
