@@ -126,6 +126,11 @@ jobs:
 
       - name: Start the API
         uses: ./.github/actions/start-api
+        env:
+          RATE_LIMIT_MAX: 10000
+          LOGIN_RATE_LIMIT_MAX: 1000
+          REGISTER_RATE_LIMIT_MAX: 1000
+          BOOKING_RATE_LIMIT_MAX: 1000
 
       - name: Newman - main suite
         run: npm run test:api
