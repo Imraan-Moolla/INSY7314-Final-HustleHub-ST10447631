@@ -19,7 +19,8 @@ const logger = require('../utils/logger');
 
 async function createBooking({ clientId, gigId, notes }) {
   // Inactive gigs can't be booked, so they look the same as a missing gig.
-  const gig = await Gig.findOne({ _id: { $eq: gigId }, isActive: true });
+  // String() forces a plain string (never an object), $eq blocks operator injection.
+    const gig = await Gig.findOne({ _id: { $eq: String(gigId) }, isActive: true });
   if (!gig) throw new AppError(404, 'Gig not found');
 
   // freelancer and gigTitle come from the database, never from the request.
@@ -72,7 +73,7 @@ async function createBooking({ clientId, gigId, notes }) {
 // Filters by the caller's id only, so users can't see each other's bookings.
 // The client sees the freelancer they booked (name and email, nothing else).
 async function getMyBookings(clientId) {
-  const bookings = await Booking.find({ client: { $eq: clientId } })
+  const bookings = await Booking.find({ client: { $eq: String(clientId) } })
     .sort({ createdAt: -1 })
     .populate('freelancer', 'fullName email');
   return { bookings };
@@ -80,7 +81,7 @@ async function getMyBookings(clientId) {
 
 // The freelancer sees the client who booked them (name and email, nothing else).
 async function getReceivedBookings(freelancerId) {
-  const bookings = await Booking.find({ freelancer: { $eq: freelancerId } })
+  const bookings = await Booking.find({ freelancer: { $eq: String(freelancerId) } })
     .sort({ createdAt: -1 })
     .populate('client', 'fullName email');
   return { bookings };
