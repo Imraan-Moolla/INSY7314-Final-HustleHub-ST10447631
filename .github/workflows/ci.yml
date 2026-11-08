@@ -124,29 +124,72 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
             -keyout certs/localhost-key.pem -out certs/localhost-cert.pem
 
-      # The main suite sends 13 register calls, more than the real limit of 10 per hour,
-      # so it runs with relaxed limits. The rate limit suite restarts with the real defaults.
-      - name: Relax rate limits for the main suite
+      # The admin suites need an admin account, and /register cannot create one.
+      # Seed one with a random password that exists only for this run and is masked.
+      # The suites receive the same credentials through --env-var, so nothing
+      # secret is stored in the repo or in a saved report.
+      - name: Seed a throwaway admin account
         run: |
-          echo "RATE_LIMIT_MAX=1000" >> "$GITHUB_ENV"
+          PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$PASSWORD"
+          echo "ADMIN_EMAIL=admin-ci@example.com" >> "$GITHUB_ENV"
+          echo "ADMIN_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+          ADMIN_EMAIL=admin-ci@example.com ADMIN_PASSWORD="$PASSWORD" npm run seed:admin
+
+      # The main suite sends 13 register calls, more than the real limit of 10 per hour,
+      # so it runs with relaxed limits. The security and rate limit suites restart
+      # with tighter limits.
+      - name: Relax rate limits for the main and admin suites
+        run: |
+          echo "RATE_LIMIT_MAX=10000" >> "$GITHUB_ENV"
           echo "LOGIN_RATE_LIMIT_MAX=1000" >> "$GITHUB_ENV"
           echo "REGISTER_RATE_LIMIT_MAX=1000" >> "$GITHUB_ENV"
           echo "BOOKING_RATE_LIMIT_MAX=1000" >> "$GITHUB_ENV"
 
       - name: Start the API
         uses: ./.github/actions/start-api
-        env:
-          RATE_LIMIT_MAX: 10000
-          LOGIN_RATE_LIMIT_MAX: 1000
-          REGISTER_RATE_LIMIT_MAX: 1000
-          BOOKING_RATE_LIMIT_MAX: 1000
 
       - name: Newman - main suite
         run: npm run test:api
 
+      # Admin credentials come from the seeded account above.
+      - name: Newman - admin suite
+        run: >
+          npm run test:api:admin --
+          --env-var "adminEmail=$ADMIN_EMAIL"
+          --env-var "adminPassword=$ADMIN_PASSWORD"
+
       # Rate-limit counters live in memory, so restart the API for a clean slate.
       # Wait until the old process has really exited so the port is free again.
-      - name: Stop the API
+      - name: Stop the API (before the security suite)
+        run: |
+          kill "$(cat ../api.pid)"
+          while kill -0 "$(cat ../api.pid)" 2>/dev/null; do sleep 0.5; done
+
+      # LF's security collection makes 7 failed logins from one IP to trigger the
+      # lockout, so the per-IP login limit must be above 5 for this suite.
+      # Everything else stays at the real defaults.
+      - name: Set limits for the security suite
+        run: |
+          echo "RATE_LIMIT_MAX=100" >> "$GITHUB_ENV"
+          echo "LOGIN_RATE_LIMIT_MAX=20" >> "$GITHUB_ENV"
+          echo "REGISTER_RATE_LIMIT_MAX=10" >> "$GITHUB_ENV"
+          echo "BOOKING_RATE_LIMIT_MAX=20" >> "$GITHUB_ENV"
+
+      - name: Start the API for the security suite
+        uses: ./.github/actions/start-api
+
+      # CLI reporter only, so admin credentials never land in a saved report.
+      - name: Newman - security features suite (lockout and audit trail)
+        run: >
+          npx newman run ../postman/HustleHub-Part3-Security.postman_collection.json
+          -e ../postman/hustlehub-local.postman_environment.json
+          --insecure
+          -r cli
+          --env-var "adminEmail=$ADMIN_EMAIL"
+          --env-var "adminPassword=$ADMIN_PASSWORD"
+
+      - name: Stop the API (before the rate limit suite)
         run: |
           kill "$(cat ../api.pid)"
           while kill -0 "$(cat ../api.pid)" 2>/dev/null; do sleep 0.5; done
