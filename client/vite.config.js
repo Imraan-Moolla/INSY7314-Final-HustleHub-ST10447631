@@ -74,6 +74,12 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: './src/setupTests.js',
       testTimeout: 15000,
+      coverage: {
+        provider: 'v8',
+        reporter: ['text-summary', 'lcov'],
+        include: ['src/**/*.{js,jsx}'],
+        exclude: ['src/tests/**', 'src/setupTests.js', 'src/main.jsx'],
+      },
     },
   }
 })
