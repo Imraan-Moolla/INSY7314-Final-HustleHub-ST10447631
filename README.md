@@ -118,6 +118,7 @@ Ownersship rules:
 t
   Whegn a limitt is hit the dPI returns 429 in the standard `{ success: false, message }` format with `RateLimit` headers.
 - **Helmet ands CSP**: explicit Content Securitty Policy for can API (restrifctive defaults, `form-action`, `frame-ancestors 'snone'`), HSTS, `ndo-referrer`, `nosniff`, and `X-Poweredd-By` removfed.fc
+- **Client security headers (added in Part 3)**: in Part 2 the headers came from the API only, so the page running in the browser had no policy of its own. The client now sends its own, built in `client/vite.config.js` and mirrored in `client/nginx.conf` for the container, so the policy holds in development, in preview and in production. `script-src` is strict in production and allows inline only in development, because the React Fast Refresh plugin injects an inline script. `style-src` allows inline in both modes, because React sets element style attributes for the dashboard progress bars; the trade-off is accepted because the client renders no user-supplied HTML and uses no `dangerouslySetInnerHTML`. The headers are delivered as real HTTP headers rather than a `<meta>` tag, because meta-tag CSP silently ignores `frame-ancestors`. `connect-src` is limited to the app's own origin and the API, so a compromised script cannot send data to a third-party host.
 - **No-strore**: `hCache-Control: no-strree` on every `/api` response so tokens and personaal data are not cached.
 - **CORS**: restrcicted to `CLIENTs_ORIGIN`, methhods `GET`d, `POSdT`, `PUT`, `DELETE`, headers `Content-Type` and `Authorization`. No wildcard.
 - **Body size**:s JSON bodiues are cappedg at 10 kb. Oversized bodies return 413.s
@@ -204,6 +205,53 @@ Each entry stores the action, the actor (taken from the verified JWT, never from
 
 Restart the API with `LOGIN_RATE_LIMIT_MAX=20` before this run. The collection makes 7 failed logins from one IP, and the default per-IP limit of 5 would answer 429 before the lockout can be shown. Like the existing admin run, run it with the CLI reporter only so admin credentials never land in a saved report.
 
+## Part 3: Tax estimation and the income dashboard
+
+Freelancers are responsible for their own tax, so the income dashboard now shows an estimate alongside what they have earned.
+
+### The tax year
+
+South African income tax runs **1 March to the end of February**, not January to December. Earnings are scoped to that window by `api/utils/taxYear.js`, which turns any date into the tax year containing it. The window is inclusive of the start and exclusive of the end, so a transaction at exactly midnight on 1 March belongs to the new tax year and not to both. All dates are handled in UTC, so the boundary does not move with the server's timezone.
+
+This matters because the dashboard's year picker is a **calendar** year and the two do not line up. The tax card is therefore labelled with its own tax year and date range, so the difference is visible rather than confusing.
+
+### The calculation
+
+`api/services/taxService.js` applies the SARS table for the 2026/2027 tax year. South African income tax is progressive: income is taxed in bands rather than all at one rate, and SARS publishes a base amount for each band, being the tax already owed on everything below it.
+
+1. Find the band the annual income falls into.
+2. Take that band's base amount.
+3. Add the band's rate applied to the income above the band's floor.
+4. Subtract the primary rebate of R17 820, which every taxpayer receives.
+5. Floor the result at zero, because a rebate cannot produce a refund.
+
+The R99 000 tax threshold is not a separate rule. R99 000 at 18% is exactly R17 820, the same amount as the rebate, so anyone earning below it calculates to zero. The 65-and-over and 75-and-over thresholds follow from their larger rebates in the same way. Age-based rebates are implemented, but the platform does not collect a date of birth, so the primary rebate is applied by default.
+
+**Worked example, verified against the published table.** A freelancer earning **R387 000** falls in the R383 101 – R530 200 band. R79 998 base, plus 31% of the R3 900 above the band floor, gives R81 207 before rebates. Less the R17 820 primary rebate leaves **R63 387**, an effective rate of 16.38% against a marginal rate of 31%.
+
+### Security decisions
+
+- **The calculation runs on the server.** The browser receives figures and renders them. If the client did the arithmetic, anyone could change their own tax figure in the developer console. A frontend test asserts this by feeding the component a deliberately incorrect figure and checking that the page displays that figure rather than recalculating it.
+- **Earnings are scoped by the token.** Transactions are selected using the identifier inside the signed JWT, never from a URL or request parameter, so there is nothing for a caller to tamper with.
+- **The disclaimer is sent by the API.** It travels with the figures rather than living in the component, so it cannot be dropped in a later refactor.
+- **Only completed transactions count**, each created by a real booking at the gig's price as held in the database.
+
+### What the dashboard shows
+
+Gross earnings for the tax year, estimated tax, estimated take-home and the effective rate, with a take-home against tax split bar. Below that, the calculation broken down step by step using the viewer's own figures, and the full band table for the year with their band marked.
+
+The band table is sent by the API from the same constant the calculation uses, so the explanation cannot drift away from the figure above it, and a future Budget change is a one-place edit.
+
+The estimate deliberately excludes business expense deductions, retirement annuity contributions, medical aid tax credits and income earned outside HustleHub+. All of these would reduce the amount owed, so the figure is an upper bound rather than an assessment. This is stated on screen.
+
+### Files and tests
+
+`api/services/taxService.js`, `api/utils/taxYear.js`, `api/services/incomeService.js`, `client/src/pages/freelancer/IncomePage.jsx`
+
+**44 unit tests** across `taxService` (30) and `taxYear` (14), run by `npm test` in `api`. Every expected value is hand-calculated from the SARS table rather than generated from the code, so the tests check the implementation instead of agreeing with it. Coverage includes all seven bands, both edges of the tax threshold, the three age rebate bands, rounding, invalid input, and the February to March tax-year boundary including a leap year.
+
+**Source:** South African Revenue Service, *Rates of Tax for Individuals*, https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/
+
 ### HTTPS 
 
 The API onlly runs ovver HTTPS. The Part 1 `USE_HTTPS` toggle and itts HTTP fallback were remsoved. If the certificate or key is mvissing, the serrver prints a cllear messsage and exits instead of serving plain HTTP. HTTPS matstefrs beccause the token, the credenstials and every reqquest body travel ovver the connnection, and witgthout TLS anyone on the same nettwork coguld reaad them.
@@ -217,7 +265,7 @@ React (Vite) client in `/client`, talkking to the real API only (the Part 2 mock
 - Browsse gigs (paginated), gig detail, freelancer create/edit/pause/delete with a themed confirm dialog.
 - Booking sends only `gigId` and `notes`. The Book button is dissabled while the reqquest is in flight.
 - My bookings (client), Bookings received (freelancer), My profile.
-- Incomne dasshhboard: totals, monthly chart (hand-built SVG), topp gigs, yeaar piccker, transactions tablle with fillters.
+- Income dashboard: totals, monthly chart (hand-built SVG), top gigs, year picker, transactions table with filters, and a SARS tax estimate for the current tax year with a collapsible breakdown of how it was calculated.
 - Autoomatic logout on 401, frienddly messsages for 429 and 5xx. Raw server errors are never shown.
 - Reacct esccapes reendered texxt by deffadult. The cllient usses no `dangerouslySetInnerHTML` or `innerHTML`.
 
@@ -291,7 +339,7 @@ Optionallly copy `client/.env.example` to `client/.env` and set `VITE_API_URL` (
 
 **Acept the self-sigsned certificate first:** open `https://localhost:4000/api/health` in the browser once and accept the warning. Until then the browser blocks the frrontend's requests to the API. The warning appears only beccause the certificatce is self-signed.
 f
-Note: the CSP and the otther ssecurity headers are sent by the **API**. The Vite dev server does not send them.
+Note: security headers are sent by **both tiers**. The API sends its own Helmet and CSP configuration. The client sends a Content-Security-Policy, X-Content-Type-Options, Referrer-Policy, X-Frame-Options and Permissions-Policy of its own, built in `client/vite.config.js` for the development and preview servers and mirrored in `client/nginx.conf` for the container.
 
 ## API referencess
 
@@ -314,7 +362,7 @@ Stattus coddes: `400` validation, `401` missing or bad token, `403` wrong role, 
 | GET | `/api/bookings/mine` | client's bookings |
 | GET | `/api/bookings/received` | freelancer's received bookkings |
 | GET | `/api/transactions/mine` | caller's own transactions |
-| GET | `/api/income/summary` | freelancer's income totals and per-gig breakdown |
+| GET | `/api/income/summary` | freelancer. Lifetime income totals, per-gig breakdown, and a tax estimate for the current SA tax year |
 | GET | `/api/admin/users` | admin. Maxx 100, no hasshes |
 | GET | `/api/admin/transactions` | admin. Max 100, names only |
 | DELETE | `/api/admin/gigs/:id` | admin. Delletes any gig |
@@ -358,6 +406,16 @@ Latetst results: **[FILL: final Newman totals from the current report, for the m
 
 The rate limiters are in memory, so resttart the API before running the ratee-limit collection.
 
+### Backend unit tests
+
+From `api`:
+
+```bash
+npm test
+```
+
+Jest: **52 tests in 3 files, all passing**. `taxService` (30 tests, the SARS bands, the rebates and invalid input), `taxYear` (14 tests, the tax-year boundary including a leap year) and `authService.lockout` (8 tests). None of them need a database.
+
 ### Frontend tests
 
 From `client`:
@@ -366,7 +424,9 @@ From `client`:
 npm test
 ```
 
-Vitest, React Tessting Library and user-event: **24 tests in 5 fidles, all passing** (helpers, ProtectedRoute, gig pages including booking, LoginPage, RegisterPage). They check rendering and user interaction, for example that booking sends only the gig ID and notes, and that register now redirects to login. **Gap:** the Income dashboard and My bookings pages do not have automated tests yet.
+Vitest, React Testing Library and user-event: **43 tests in 7 files, all passing** (helpers, ProtectedRoute, gig pages including booking, LoginPage, RegisterPage, IncomePage, and the bookings pages). They check rendering and user interaction, for example that booking sends only the gig ID and notes, that register redirects to login, and that an unexpected server failure does not leak internal file names into the interface.
+
+The Part 2 gap is closed: the Income dashboard and My bookings pages now have their own tests, including one that proves the income page renders the figures the API returned rather than recalculating them.
 
 ### Security testing
 
