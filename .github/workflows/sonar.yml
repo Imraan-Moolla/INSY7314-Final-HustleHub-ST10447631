@@ -1,0 +1,27 @@
+name: Sonar
+
+# The free plan analyses the main branch only, so this runs on pushes to main
+# (and on demand from the Actions tab, which should also be run on main).
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonar:
+    name: Static analysis - SonarQube Cloud
+    runs-on: ubuntu-latest
+    steps:
+      # Full history, because Sonar uses it to work out which lines are new.
+      - name: Check out the code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run the SonarQube Cloud scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
