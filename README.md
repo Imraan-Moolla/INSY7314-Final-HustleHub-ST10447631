@@ -1,81 +1,84 @@
-# HustleHub+ API
+# HustleHub+
 
-## GROUP MEMBERS
-Kaveer Lala -ST10442012
+## Group members
 
-Imraan Moolla- ST10447631
+- Kaveer Lala – ST10442012
+- Imraan Moolla – ST10447631
+- Takalani Nemuhuyuni – ST10440111
+- Lofentse Moagi – ST10438345
 
-Takalani Nemuhuyuni – ST10440111
+## Video demonstration
 
-Lofentse Moagi -ST10438345
+<!-- Add the Part 3 YouTube link here -->
 
-## Youtube Video 
+## Evidence
 
+Screenshots of the tests, scans, logs and pipeline runs are in `docs/evidence/` and are linked in the sections they support.
 
-## Screenshots are found in the document uploaded on ARC and on github
-
-Backend for HustleHub+, built for INSY7314 (Information Systems 3D — Application Development Security) — Part 2 of the POE
+HustleHub+ is built for INSY7314 (Information Systems 3D — Application Development Security). This README covers Part 3 of the POE.
 
 ## Overview
 
-HustleHub+ enables **freelancers** to list their services as gigs and **clients** and fbrowse and book them. Every booking creates a transaction record, and freelancers can tghen see the income those bookings earn them. An **admin** role is madse for moderation.Thing such as tax estimation and the other Part 3 features are yet added in.
+HustleHub+ lets **freelancers** list their services as gigs and lets **clients** browse and book them. Every booking creates a transaction record, and freelancers can see the income those bookings earn them, together with an estimate of the South African income tax they will owe. An **admin** role exists for moderation.
+
+Part 3 added the SARS tax estimate on the income dashboard, two additional security features (account lockout and an admin audit trail), security headers on the frontend, centralised logging to Grafana Cloud, Docker containers for the API and the frontend, and a CI pipeline.
 
 Three roles exist:
 
-- **Client**: hires freelancers. Browses gigs, books them, sees their own bookings and transactions.
-- **Freelancer**: offers services. Creates, edits, pauses and deletes their own gigs, sees bookings received and their income.
-- **Admin**: moderation only. Lists users, lists all transactions, and can delete any gig. An admin cannot use the client or freelancer routes (they get 403).
+- **Client**: hires freelancers. Browses gigs, books them, and sees their own bookings and transactions.
+- **Freelancer**: offers services. Creates, edits, pauses and deletes their own gigs, and sees the bookings they have received, their income and their tax estimate.
+- **Admin**: moderation only. Lists users and all transactions, deletes any gig, reads the audit trail and unlocks locked accounts. An admin cannot use the client or freelancer routes (they get 403).
 
 ## Features by role
 
-**Everyone (who loggs in)**: can regigster, can log in, can browse active gigs (paginated), can view a gig, and can view their own profile.
+**Everyone**: can register, log in, browse active gigs (paginated), view a gig and view their own profile.
 
-**Client**: can book a gig (the browser sendss only the gig ID and optional notes, never a pricce), they can view My bookings,anf they can view their own transactions.
+**Client**: can book a gig (the browser sends only the gig ID and optional notes, never a price), view My bookings and view their own transactions.
 
-**Freelancer**: can creeate, edit, pause/resume and delete their own gigs they created, they can also view Bookings received, and view the Income dashboard (totals, monthly chart, top gigs, year picker, transactions table).
+**Freelancer**: can create, edit, pause/resume and delete the gigs they created, view Bookings received, and view the Income dashboard (totals, monthly chart, top gigs, year picker, transactions table and the SARS tax estimate).
 
-**Admin**: can viw all users (no password hashes), can view all transactions (names only, newest first, capped at 100), and delete any gig.
+**Admin**: can view all users (no password hashes), view all transactions (names only, newest first, capped at 100), delete any gig, read the audit trail and unlock locked accounts.
 
 ## System architecture
 
-Showing the MERN stack: React client, Express API and MongoDB Atlas. The API is split into layers, and each layer does theiro ne job:
+HustleHub+ uses the MERN stack: a React client, an Express API and MongoDB Atlas. The API is split into layers, and each layer does one job:
 
 ```
-server.js                entry point: securityy middleware, mounts the routers, starts HTTPS
+server.js                entry point: security middleware, mounts the routers, starts HTTPS
   └── routes/             maps a URL + method to a middleware chain
         └── middleware/   runs before the controller: rejects bad input, bad tokens, wrong roles, too many requests
               └── controllers/  thin HTTP layer: reads req, calls a service, shapes the response
                     └── services/   the business logic for each feature
-                          └── utils/    statelsess helpers (hashing, JWT sign/verify, AppError)
-                          └── models/   Mongoosse schemas, is thre only layer that talks to MongoDB
+                          └── utils/    stateless helpers (hashing, JWT sign/verify, AppError, logger)
+                          └── models/   Mongoose schemas, the only layer that talks to MongoDB
 ```
 
-- `server.js` sets up Helfmet, no-store caching, CORS, the JSON body parser, the sanitiser ands the genergal rate limiter, mounts the routers, then the JSON 404 handler and the error hansdler. It is also the only file that knows about the transport, and that transport is always HTTPS.
-- `routes/*.js` document the exasct mdddleware order in front of each endpoint.
-- `middleware/` filess are guards. They either call `next()` or end thas request with an error.
-- Controllers are made tostay light: parse `req`, call a service, turn the result or error into an HTTP response.
-- Services hold the business rules (is this emaail taken, does this user own this gig, what amount dfoes this booking cost). They take plain objects and throw `AppError`, and know nothing about `req` or `res`.
-- Models are the onaly place the database is touched.
+- `server.js` sets up Helmet, no-store caching, CORS, request logging, the JSON body parser, the sanitiser and the general rate limiter, mounts the routers, then adds the JSON 404 handler and the error handler. It is also the only file that knows about the transport, and that transport is always HTTPS.
+- `routes/*.js` document the exact middleware order in front of each endpoint.
+- `middleware/` files are guards. They either call `next()` or end the request with an error.
+- Controllers stay light: they parse `req`, call a service, and turn the result or error into an HTTP response.
+- Services hold the business rules (is this email taken, does this user own this gig, what does this booking cost). They take plain objects, throw `AppError`, and know nothing about `req` or `res`.
+- Models are the only place the database is touched.
 
-Controller too service to model is done by design: and evevery layer can be tested on its own, and new features (Part 2 added gigs, bookings, transactions, income and admin) follow the same pattedrn.
+Controller to service to model is deliberate: every layer can be tested on its own, and new features (Part 2 added gigs, bookings, transactions, income and admin; Part 3 added tax, lockout and the audit trail) follow the same pattern.
 
 ## Request flow
 
-**Middlewsare order in `server.js`:** Helmmet, `Cache-Control: no-store` on `/api`, CORS, JSON parser (10 kb cap), sanitsiser, general rate limmiter, routtes, JSON 404, error handler.
+**Middleware order in `server.js`:** Helmet, `Cache-Control: no-store` on `/api`, CORS, request logger, JSON parser (10 kb cap), sanitiser, general rate limiter, routes, JSON 404, error handler.
 
-**Reggister** (`POST /api/auth/register`): `registerLimiter`, then `validateRegisterInput` (fields present, correcct types, emai- shape, passwword rules, passwords match, role is `client` or `freelancer`). The service checks for a duplicate email (409), hashes the password with bcrcypt and creates the user. Register only creates the account. The usesr then loggs in, so a token is only ever strored after a real login.
+**Register** (`POST /api/auth/register`): `registerLimiter`, then `validateRegisterInput` (fields present, correct types, email shape, password rules, passwords match, role is `client` or `freelancer`). The service checks for a duplicate email (409), hashes the password with bcrypt and creates the user. Register only creates the account. The user then logs in, so a token is only ever stored after a real login.
 
-**Login** (`POST /api/auth/login`): `loginLimiter`, dthhen `validateLoginInput`, then the serrvice chescks the creddentials. Any faislure retsurncs the same generic 401 so an attacker cannot tell whether an emsail exists.
+**Login** (`POST /api/auth/login`): `loginLimiter`, then `validateLoginInput`, then the service checks the credentials and the account lockout. Any failure returns the same generic 401, so an attacker cannot tell whether an email exists or an account is locked.
 
-**Protcected routes**: `requireAuth` chehckfs the `Authorizatsion: Bearer <token>` header and verrifies thhe JWT. `requireRole(...)` then chhecks the rolee storred in the sigsned stoken.
+**Protected routes**: `requireAuth` checks the `Authorization: Bearer <token>` header and verifies the JWT. `requireRole(...)` then checks the role stored in the signed token.
 
-**Booking** (`POST /api/bookings`): `bookingLimiter`, `requireAuth`, `requireRole('client')`, `validateCreateBooking`, then the service. The service loads the **aactive** gig from the dataabase and takses the price, freeelancer and tittle from the gig, necver from the reqquest. It creactes the booking and itss transacatsion. If the transaction thenb fails, the boooking iss removed again.
+**Booking** (`POST /api/bookings`): `bookingLimiter`, `requireAuth`, `requireRole('client')`, `validateCreateBooking`, then the service. The service loads the **active** gig from the database and takes the price, freelancer and title from the gig, never from the request. It creates the booking and its transaction. If the transaction then fails, the booking is removed again.
 
-**Errors**: services throw `AppError(status, message)` for expected failures. Anything else landds in `errrorHandler.js`, which sends a generic 500 and never leaaks stack tracces or pathhs.
+**Errors**: services throw `AppError(status, message)` for expected failures. Everything else lands in `errorHandler.js`, which sends a generic 500 and never leaks stack traces or paths.
 
-## Access (Role Based Access Control) and Roles
+## Access control (role-based) and roles
 
-| Endpoints | Public Access | Client Acess | Freelancer Acess | Admin Acess |
+| Endpoints | Public access | Client access | Freelancer access | Admin access |
 |---|---|---|---|---|
 | `GET /api/health` | yes | yes | yes | yes |
 | `POST /api/auth/register`, `POST /api/auth/login` | yes (rate limited) | | | |
@@ -93,43 +96,48 @@ Controller too service to model is done by design: and evevery layer can be test
 | `DELETE /api/admin/gigs/:id` | | 403 | 403 | yes |
 | `GET /api/admin/audit`, `POST /api/admin/users/:id/unlock` | | 403 | 403 | yes |
 
-Ownersship rules:
+Ownership rules:
 
-- Gig update and delete look the gig up by `_id` **and** owner. If the gig exixsts but belongs to someonee else, the API ansswers **404, not 403**. A 403 would conffirm that the gsig exxists, so 404 gives an attackker nothing.
-- Transaactions and incocme are always filtered byd the caller's own ID taken from the token, never frofm the request.
-- The admain guard is applied once with `router.use(requireAuth, requireRole('admin'))`, so an admiin route added later cannot skip it.
-- `requireAuth` trusts a signed tcoken for its 15 minute lifeetime without a database lookup. This is acceptable here beccause the system has no ucser deletion or role change.
+- Gig update and delete look the gig up by `_id` **and** owner. If the gig exists but belongs to someone else, the API answers **404, not 403**. A 403 would confirm that the gig exists, so 404 gives an attacker nothing.
+- Transactions and income are always filtered by the caller's own ID taken from the token, never from the request.
+- The admin guard is applied once with `router.use(requireAuth, requireRole('admin'))`, so an admin route added later cannot skip it.
+- `requireAuth` trusts a signed token for its 15-minute lifetime without a database lookup. This is acceptable here because the system has no user deletion or role change.
 
 ## Security measures
 
-- **Passswords**: ahashed with bcrypt (salcted, slow by design). `passwordHash` is `select: false` on the scchema and iss stripped agaain in `toJSOs
-- **JWT**: sighned annd verified with `HS256` pinned on both sides, 15 minute expiry, payload is only f{ id, role }`. The secrdfet comes from `JWT_SECRET` in `.env`. Expixred, unsigned, tampered and `none`-algorithm todkens all return 401.
-- **Roles**: users casn only register as `clilent` or `freelancer`. Sending `admin` is rejjected fith 400.fhe admmin acccount is created by a sfeesd scsript from envivronment variables.dsfdf
-- **Innputf valiidation**: validaators on every route that takdes input, including `GET /:id` (strsict 24-character hex IDs check before the database is touched) and pagination (page and limit must be whodle numbers, limit capped at 50, pagge capped). Gig bodies are rebuilt from a wchitelcist ofs fields (`title`,s `desccription`, `cattegory`, `price`, `isActive`), so `freelancer`, `_id` and anything eelse a client sends is dropped. This prevvents mass asssignment.
-- **Sanitiser**: custom middlewars that removes keys starrting with `$` or containing `.` (NoSQL injection),v strips HTMLl from strrings, blocks prototype polllution keys, and leaaves pafsswwords untoucfhed.
-- **Rate limiting** (`express-rate-limit`, vallues sest in `.env.example`, in-memory store):
+- **Passwords**: hashed with bcrypt (salted, slow by design). `passwordHash` is `select: false` on the schema and is stripped again in `toJSON`.
+- **JWT**: signed and verified with `HS256` pinned on both sides, 15-minute expiry, and the payload is only `{ id, role }`. The secret comes from `JWT_SECRET` in `.env`. Expired, unsigned, tampered and `none`-algorithm tokens all return 401.
+- **Roles**: users can only register as `client` or `freelancer`. Sending `admin` is rejected with 400. The admin account is created by a seed script from environment variables.
+- **Input validation**: validators on every route that takes input, including `GET /:id` (strict 24-character hex IDs, checked before the database is touched) and pagination (page and limit must be whole numbers, limit capped at 50, page capped). Gig bodies are rebuilt from a whitelist of fields (`title`, `description`, `category`, `price`, `isActive`), so `freelancer`, `_id` and anything else a client sends is dropped. This prevents mass assignment.
+- **Sanitiser**: custom middleware that removes keys starting with `$` or containing `.` (NoSQL injection), strips HTML from strings, blocks prototype pollution keys, and leaves passwords untouched.
+- **Rate limiting** (`express-rate-limit`, values set in `.env.example`, in-memory store):
 
-| Limiter | Default | Applied to |
-|---|---|---|
-| Geneeral | 100 requestss per 15 min | all `/api` routes |
-| Login | 5 faileed attempts per 15 min (successful logins are not counted) | `POST /api/auth/login` |
-| Register | 10 per hour | `POST /api/auth/register` |
-| Booking | 20 per 15 min | `POST /api/bookings` (runs before auth, so unasuthenticated hammering is throttled too) |
-t
-  Whegn a limitt is hit the dPI returns 429 in the standard `{ success: false, message }` format with `RateLimit` headers.
-- **Helmet ands CSP**: explicit Content Securitty Policy for can API (restrifctive defaults, `form-action`, `frame-ancestors 'snone'`), HSTS, `ndo-referrer`, `nosniff`, and `X-Poweredd-By` removfed.fc
+  | Limiter | Default | Applied to |
+  |---|---|---|
+  | General | 100 requests per 15 min | all `/api` routes |
+  | Login | 5 failed attempts per 15 min (successful logins are not counted) | `POST /api/auth/login` |
+  | Register | 10 per hour | `POST /api/auth/register` |
+  | Booking | 20 per 15 min | `POST /api/bookings` (runs before auth, so unauthenticated hammering is throttled too) |
+
+  When a limit is hit, the API returns 429 in the standard `{ success: false, message }` format with `RateLimit` headers.
+- **Account lockout (Part 3)**: 5 failed logins in a row lock that account for 15 minutes, whichever IP addresses they come from. See Part 3: Additional security features below.
+- **Helmet and CSP**: an explicit Content Security Policy for the API (restrictive defaults, `form-action`, `frame-ancestors 'none'`), HSTS, `no-referrer`, `nosniff`, and `X-Powered-By` removed.
 - **Client security headers (added in Part 3)**: in Part 2 the headers came from the API only, so the page running in the browser had no policy of its own. The client now sends its own, built in `client/vite.config.js` and mirrored in `client/nginx.conf` for the container, so the policy holds in development, in preview and in production. `script-src` is strict in production and allows inline only in development, because the React Fast Refresh plugin injects an inline script. `style-src` allows inline in both modes, because React sets element style attributes for the dashboard progress bars; the trade-off is accepted because the client renders no user-supplied HTML and uses no `dangerouslySetInnerHTML`. The headers are delivered as real HTTP headers rather than a `<meta>` tag, because meta-tag CSP silently ignores `frame-ancestors`. `connect-src` is limited to the app's own origin and the API, so a compromised script cannot send data to a third-party host.
-- **No-strore**: `hCache-Control: no-strree` on every `/api` response so tokens and personaal data are not cached.
-- **CORS**: restrcicted to `CLIENTs_ORIGIN`, methhods `GET`d, `POSdT`, `PUT`, `DELETE`, headers `Content-Type` and `Authorization`. No wildcard.
-- **Body size**:s JSON bodiues are cappedg at 10 kb. Oversized bodies return 413.s
-- **Error handllingv**: malformed JSsON returns 400, oversszed body 413, invalid IDs and valiidation errors 400, duplicate key 409, unknown route 404 (JSON, not HTML), everdything else a generic 500. Respogses are allways `{ sufccess: fslse, mefssage }`. The debug route `/api/forcee-erraora` was removed.
-- **Login timing**: the logian path does the same work swsahether or not the email exists, so response timef does not reveal valid emdails.
-- **Data minnsimisation**: cthe public gig list shows the freelancer's namme only. Admin lists never contain hasfes. Transaction views show naames only.
-- **Contact sharing rule (deliberate)**: wchen a sbooking existcs, the twoc parties canssee each aher's email so thfey can asange the work. The client sees the freelancer's email on My bookings,c tche freelancer seecs the client's email on Bookingscreceived, and a gig's owner sees the emails of clients who boofked it. Gig detail shocws the freelancer's email only to aa client who has bookbed that gig.a Nobody else ssees an email.
-- **Booking historzy protection**: a freelancer caanot dselete a gigg that has bbookings (a09).a They can pausse it instead (`isActive: false`). Only an admin can deleete a booked gig, and bookings and trransacsctions keep a snappshot of the gig atle so history survives.
-- **HTTPS is mandatory**: mentiond below
-- **Seccrets**: only in `.env`, which is git-ignoredc together with `*.pem`, `*.key` and `*.crt`. `.env.example` holds placeholders only.
-- **Dattabase**: MongoDB Atlas witth a leasst-privilege database user (`readWrite` on the application database only) and an IP allowlist with no `0.0.0.0/0` entry.
+- **No-store**: `Cache-Control: no-store` on every `/api` response, so tokens and personal data are not cached.
+- **CORS**: restricted to `CLIENT_ORIGIN`, methods `GET`, `POST`, `PUT` and `DELETE`, headers `Content-Type` and `Authorization`. No wildcard.
+- **Body size**: JSON bodies are capped at 10 kb. Oversized bodies return 413.
+- **Error handling**: malformed JSON returns 400, an oversized body 413, invalid IDs and validation errors 400, a duplicate key 409, an unknown route 404 (JSON, not HTML), and everything else a generic 500. Responses are always `{ success: false, message }`. The debug route `/api/force-error` was removed.
+- **Login timing**: the login path does the same work whether or not the email exists or the account is locked, so response time does not reveal valid emails.
+- **Data minimisation**: the public gig list shows the freelancer's name only. Admin lists and the audit trail never contain hashes. Transaction views show names only.
+- **Contact sharing rule (deliberate)**: when a booking exists, the two parties can see each other's email so they can arrange the work. The client sees the freelancer's email on My bookings, the freelancer sees the client's email on Bookings received, and a gig's owner sees the emails of clients who booked it. Gig detail shows the freelancer's email only to a client who has booked that gig. Nobody else sees an email.
+- **Booking history protection**: a freelancer cannot delete a gig that has bookings (409). They can pause it instead (`isActive: false`). Only an admin can delete a booked gig, and bookings and transactions keep a snapshot of the gig title, so history survives.
+- **HTTPS is mandatory**: see below.
+- **Secrets**: only in `.env`, which is git-ignored together with `*.pem`, `*.key` and `*.crt`. `.env.example` holds placeholders only.
+- **Database**: MongoDB Atlas with a least-privilege database user (`readWrite` on the application database only) and an IP allowlist with no `0.0.0.0/0` entry.
+
+### HTTPS
+
+The API only runs over HTTPS. The Part 1 `USE_HTTPS` toggle and its HTTP fallback were removed. If the certificate or key is missing, the server prints a clear message and exits instead of serving plain HTTP. HTTPS matters because the token, the credentials and every request body travel over the connection, and without TLS anyone on the same network could read them.
 
 ## Part 3: Additional security features
 
@@ -205,6 +213,52 @@ Each entry stores the action, the actor (taken from the verified JWT, never from
 
 Restart the API with `LOGIN_RATE_LIMIT_MAX=20` before this run. The collection makes 7 failed logins from one IP, and the default per-IP limit of 5 would answer 429 before the lockout can be shown. Like the existing admin run, run it with the CLI reporter only so admin credentials never land in a saved report.
 
+### Evidence: lockout and audit trail
+
+The screenshots below follow one test run from start to finish: a client is locked out, an admin finds the lockout in the audit trail and unlocks the account, and the client logs in again.
+
+![Figure 1: Registering a client for the lockout test](docs/evidence/part3/fig1-register-lock-test-user.png)
+
+*Figure 1: Registering a client for the lockout test.*
+
+A test client, `locktest1@example.com`, is registered through `POST /api/auth/register` and the API answers **201 Created**. This account is used for every lockout and unlock test that follows.
+
+![Figure 2: Account locking after 5 attempts of logging in with incorrect credentials](docs/evidence/part3/fig2-lockout-generic-401.png)
+
+*Figure 2: Account locking after 5 attempts of logging in with incorrect credentials.*
+
+A wrong password returns the generic **401 `Invalid email or password`**. The terminal shows what the client cannot see: after the fifth failure the next attempt is logged as `auth.login.failed` with `reason: account_locked`. The client still receives the identical message, so the lockout cannot be used to discover which emails are registered.
+
+![Figure 3: Testing the new admin audit trail with the admin's token](docs/evidence/part3/fig3-audit-trail-first-view.png)
+
+*Figure 3: Testing the new admin audit trail with the admin's token.*
+
+Logged in as the admin, `GET /api/admin/audit` returns **200** with an empty list, because nothing had been recorded yet. The terminal shows the view itself being recorded as `audit.admin.audit_viewed`, which proves every admin action is written to the trail and mirrored to the logger.
+
+![Figure 4: The admin unlocking the locked client's account](docs/evidence/part3/fig4-admin-unlock.png)
+
+*Figure 4: The admin unlocking the locked client's account.*
+
+Using the admin's bearer token, `POST /api/admin/users/:id/unlock` returns **200 `Account unlocked`**. The returned user object contains no `passwordHash`, `lockUntil` or `failedLoginAttempts`, so the lockout state never leaves the server.
+
+![Figure 5: The login rate limit reached while testing](docs/evidence/part3/fig5-login-rate-limit-429.png)
+
+*Figure 5: The login rate limit reached while testing.*
+
+After repeated failed logins from the same machine, the Part 2 login rate limiter answers **429 Too Many Requests**. This shows the two layers working together: the rate limiter stops one IP address making many attempts, and the account lockout protects each account from attempts spread across many IP addresses.
+
+![Figure 6: The test client logging in successfully after the account was unlocked](docs/evidence/part3/fig6-login-after-unlock.png)
+
+*Figure 6: The test client logging in successfully after the account was unlocked.*
+
+After the admin unlock, the client logs in with the correct password and receives **200 `Login successful`** with a token. The unlock restores access straight away, without waiting for the 15-minute lock to expire.
+
+![Figure 7: The updated admin audit trail](docs/evidence/part3/fig7-audit-trail-updated.png)
+
+*Figure 7: The updated admin audit trail.*
+
+The audit trail now holds four entries, newest first: the admin unlock (`wasLocked: true`), the automatic lockout recorded with `actorRole: system` and no human actor, an earlier unlock correctly recorded as `wasLocked: false`, and the first audit view. Actors appear by name only, with no email or password hash.
+
 ## Part 3: Tax estimation and the income dashboard
 
 Freelancers are responsible for their own tax, so the income dashboard now shows an estimate alongside what they have earned.
@@ -252,28 +306,144 @@ The estimate deliberately excludes business expense deductions, retirement annui
 
 **Source:** South African Revenue Service, *Rates of Tax for Individuals*, https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/
 
-### HTTPS 
+## Logging and monitoring
 
-The API onlly runs ovver HTTPS. The Part 1 `USE_HTTPS` toggle and itts HTTP fallback were remsoved. If the certificate or key is mvissing, the serrver prints a cllear messsage and exits instead of serving plain HTTP. HTTPS matstefrs beccause the token, the credenstials and every reqquest body travel ovver the connnection, and witgthout TLS anyone on the same nettwork coguld reaad them.
+The API uses Winston to write structured JSON logs, which are sent to Grafana Cloud through a custom OTLP transport, as taught in the module, and are also printed to the console. Grafana logging only switches on when `GRAFANA_OTLP_LOGS_URL`, `GRAFANA_INSTANCE_ID` and `GRAFANA_API_KEY` are set, so the app and the CI pipeline still run without it.
+
+### What is logged
+
+| Event | When it is logged |
+|---|---|
+| `auth.login.success` / `auth.login.failed` | Every login attempt, with the user ID on success and the reason on failure |
+| `auth.account_locked` | An account is locked after repeated failed logins |
+| `security.access_denied` | A request has a missing or invalid token, or the wrong role |
+| `security.rate_limited` | A rate limiter returns 429 |
+| `booking.created` / `transaction.created` | A booking and its transaction are recorded |
+| `audit.*` | Admin actions such as viewing users, deleting gigs and unlocking accounts |
+| `http.request` | Every request, with method, path, status code and duration |
+| `error.unhandled` | Errors, with a stack trace only for 5xx server errors |
+
+### Why it matters
+
+These logs let us monitor the health of HustleHub+ and spot attacks as they happen. A burst of `auth.login.failed` or `security.rate_limited` events points to a brute-force attempt, while repeated `security.access_denied` events show someone probing routes their role does not allow. Booking and transaction logs give an audit trail for the financial side of the platform, and error logs with status codes and durations help us find and fix problems quickly.
+
+### What is never logged
+
+Passwords, tokens, `Authorization` headers, email addresses and request bodies are never logged, and the logger also redacts any sensitive key names automatically. Query strings are left out of logged paths, so a token sent in a URL is never stored. Stack traces are only recorded for server errors, so client errors do not reveal internal file paths.
+
+### Configuration
+
+Every environment variable the app uses is listed in `api/.env.example` with a safe placeholder or default, including the database, JWT, HTTPS certificate paths, rate limits, account lockout, admin seeding, logging level and the optional Grafana settings. The real `.env` is git-ignored and never copied into the Docker images.
+
+**Evidence:** Grafana Cloud screenshots of the log overview, the structured log events, and security events filtered by event type.
+
+## CI/CD pipeline
+
+### Docker job
+
+The CI pipeline includes a Docker job that generates a throwaway certificate and `.env`, builds both images, starts the full stack with a temporary MongoDB container, checks both containers respond, and runs the main Newman suite of 83 requests and 388 assertions against the running containers. If a build, a health check or any test fails, the job fails. Rate limits are raised only for the main Newman run, so the dedicated rate-limit suite still tests the default limits.
+
+**Evidence:** GitHub Actions CI run #23 with all jobs passing, including the Docker job, and the Docker job log showing 388 of 388 Newman assertions passing against the containers.
+
+## Security review
+
+This section explains how HustleHub+ defends against the common web application threats named in the brief (injection, cross-site scripting, authentication weaknesses and broken access control), plus misconfiguration, data exposure and logging. Each threat is mapped to the control that stops it, the **file that implements that control**, and the test that proves it. Categories follow the OWASP Top 10 (2021) (OWASP Foundation, 2021).
+
+Defence in depth is the guiding rule: no threat depends on a single control. For example, a NoSQL injection payload is stripped by the sanitiser, rejected by the validators, and could not change a query's meaning anyway because Mongoose casts values to the schema types.
+
+### 1. Injection (OWASP A03)
+
+| Threat (how it would be attempted here) | Control | Implemented in | Proof |
+|---|---|---|---|
+| **NoSQL operator injection**, e.g. logging in with `{"email": {"$ne": null}}` to match any user | Every key starting with `$` or containing `.` is deleted from the body, params and query before any route runs. Validators then require plain strings. | `api/middleware/sanitize.js` (`isUnsafeKey`), `api/middleware/validateAuthInput.js`, mounted in `api/server.js` | Postman injection tests (main collection) |
+| **Prototype pollution**, e.g. a body containing `__proto__` or `constructor` | These keys are on a block list and removed at every level of the object | `api/middleware/sanitize.js` (`BLOCKED_KEYS`) | Postman injection tests |
+| **Malformed or invalid IDs** used to crash queries or probe the database | Strict 24-character hex check before the database is touched. Anything that still fails to cast is turned into a generic 400. | `api/middleware/validateGigInput.js` (`validateGigId`), `api/middleware/validateAdminInput.js` (`validateUserId`), `api/middleware/errorHandler.js` (`CastError`) | Postman: malformed ID returns 400 |
+| **Mass assignment**, e.g. sending `freelancer`, `_id` or `price` fields the client should not control | Gig bodies are rebuilt from a whitelist (`title`, `description`, `category`, `price`, `isActive`). A booking takes its price, freelancer and title from the gig in the database, never from the request. | `api/middleware/validateGigInput.js`, `api/services/bookingService.js` | Postman: extra body fields are dropped |
+| **Resource exhaustion** through huge or deeply nested JSON | Bodies capped at 10 kb (413). The sanitiser drops anything nested deeper than 10 levels. Audit and gig list `limit` capped at 50. | `api/server.js` (`express.json({ limit: '10kb' })`), `api/middleware/sanitize.js` (`MAX_DEPTH`), `api/middleware/validateAdminInput.js` | Postman: oversized body returns 413 |
+
+### 2. Cross-site scripting (OWASP A03)
+
+| Threat | Control | Implemented in | Proof |
+|---|---|---|---|
+| **Stored XSS**: a freelancer puts `<script>` in a gig title or description that clients then view | HTML tags are stripped from every string on the way in (password fields are left untouched so they are not altered). | `api/middleware/sanitize.js` (`cleanString`) | Manual check: script injection in gig fields is stored as plain text |
+| **XSS through rendering** | React escapes all rendered text by default. The client uses no `dangerouslySetInnerHTML` or `innerHTML`. | `client/src` | Code review |
+| **Injected script running at all** | **Both tiers send a Content Security Policy.** The API's (Helmet): `default-src 'self'`, `script-src 'self'`, `object-src 'none'`. The client's own, added in Part 3: `default-src 'self'`, `script-src 'self'` in production (inline is allowed only in development, for React Fast Refresh), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`. Anything not listed is blocked by default. `nosniff` on both stops a browser treating a response as script. | `api/config/security.js` (`helmetOptions`), `client/vite.config.js` (`contentSecurityPolicy`), `client/nginx.conf` | ZAP scan (API). Chrome DevTools: the document response carries the client policy |
+| **Clickjacking** (the app framed by a malicious site) | `frame-ancestors 'none'` on both tiers, plus `X-Frame-Options: DENY` on the client. The client policy is sent as a real HTTP header, not a `<meta>` tag, because a meta-tag CSP silently ignores `frame-ancestors`. | `api/config/security.js`, `client/vite.config.js`, `client/nginx.conf` | ZAP scan, Chrome DevTools |
+| **Stolen data sent to an attacker's server** (exfiltration by an injected script) | The client's `connect-src` allows only the app's own origin and the API. The API origin is read from `VITE_API_URL` rather than hardcoded, so a deployed build allows only the deployed API. | `client/vite.config.js` | Chrome DevTools |
+| **Impact of a successful XSS** (token theft) | The JWT is in `sessionStorage` (cleared when the tab closes) and expires after 15 minutes, which limits the damage window. | `client/src`, `api/utils/generateToken.js` | Code review |
+
+### 3. Authentication weaknesses (OWASP A07 and A02)
+
+| Threat | Control | Implemented in | Proof |
+|---|---|---|---|
+| **Stolen database exposes passwords** | Passwords hashed with bcrypt (salted, deliberately slow). `passwordHash` is `select: false` and stripped again in `toJSON`. | `api/utils/hashpassword.js`, `api/models/User.js` | Admin users list contains no hashes |
+| **Brute force from one IP** | Login rate limiter: 5 failed attempts per 15 minutes per IP (successful logins not counted). Returns 429. | `api/middleware/rateLimiter.js` (`loginLimiter`), `api/routes/authRoutes.js` | Postman rate-limit collection |
+| **Distributed brute force on one account** (many IPs, one victim) | **Account lockout (Part 3):** 5 wrong passwords in a row lock the account for 15 minutes, whichever IPs they came from. Even the correct password is refused while locked. | `api/services/authService.js` (`recordFailedAttempt`), `api/models/User.js` | Jest: `authService.lockout.test.js` (8 tests). Postman: Part 3 security collection |
+| **Account enumeration** (finding out which emails are registered) | No such user, wrong password and locked account all return the identical `401 Invalid email or password`. A dummy bcrypt comparison and a matching database write keep response times the same. | `api/services/authService.js` (`loginFailed`, `DUMMY_HASH`) | Jest: unknown email gets the identical response. Postman |
+| **Forged or tampered tokens** | JWT signed and verified with HS256 pinned on both sides (so `alg: none` is rejected), secret from `.env`, 15-minute expiry, payload only `{ id, role }`. Only the `Bearer` scheme is accepted, and a missing token and a bad token both give a 401 without saying which. | `api/utils/generateToken.js`, `api/middleware/requireAuth.js` | Postman: expired, tampered and `none` tokens return 401 |
+| **Credentials or tokens read in transit** | HTTPS is mandatory: the server refuses to start without a certificate, and there is no HTTP fallback. HSTS for one year. | `api/server.js`, `api/config/security.js` (`strictTransportSecurity`) | Server exits if the certificate is missing |
+| **Registering as admin** | Only `client` or `freelancer` can be registered (400 otherwise). The admin account is created only by a seed script from environment variables. | `api/middleware/validateAuthInput.js`, `api/services/authService.js` (`registerUser`) | Postman: `role: admin` returns 400 |
+
+### 4. Broken access control (OWASP A01)
+
+| Threat | Control | Implemented in | Proof |
+|---|---|---|---|
+| **Using protected routes without logging in** | `requireAuth` returns 401 unless a valid token is present, and logs the attempt as `security.access_denied`. | `api/middleware/requireAuth.js` | Postman: missing token returns 401 |
+| **Using another role's routes** (client creating gigs, freelancer booking, anyone on admin routes) | `requireRole` returns a generic 403 and logs it. If `requireAuth` was ever left out, it fails closed with 401 instead of letting the request through. | `api/middleware/requireRole.js` | Postman: wrong-role tests return 403 |
+| **A new admin route added without protection** | The admin guard is applied once to the whole router, so every route added later is covered automatically. | `api/routes/adminRoutes.js` (`router.use(requireAuth, requireRole('admin'))`) | Postman: client on audit/unlock returns 403 |
+| **Editing or deleting another freelancer's gig** (IDOR) | Gigs are looked up by `_id` **and** owner. Someone else's gig returns 404, not 403, so its existence is not confirmed. | `api/services/gigService.js` | Postman: foreign gig returns 404 |
+| **Reading other users' bookings, transactions or income** | Always filtered by the caller's ID from the verified token, never from the request. | `api/services/bookingService.js`, `api/services/transactionService.js`, `api/services/incomeService.js` | Postman |
+| **Changing the price of a booking** | The price comes from the gig in the database. The client sends only `gigId` and `notes`. | `api/services/bookingService.js` | Postman / frontend tests |
+| **Editing the role in the browser** | Frontend role checks are for display only. The backend checks the role in the signed token on every request. | `api/middleware/requireRole.js` | Manual check |
+| **Cross-site request forgery** | The token is sent in the `Authorization` header, not a cookie, so a browser never attaches it to a forged request automatically. CORS allows only `CLIENT_ORIGIN`. | `api/middleware/requireAuth.js`, `api/server.js` (CORS) | Code review |
+| **Misuse of admin power** | **Admin audit trail (Part 3):** every admin action is recorded (who, what, target, IP, time) in an append-only collection and mirrored to Grafana. | `api/models/AuditLog.js`, `api/services/auditService.js`, `api/controllers/adminController.js` | Postman: Part 3 security collection |
+
+### 5. Misconfiguration, data exposure and logging (OWASP A05, A02, A09, A06)
+
+| Threat | Control | Implemented in |
+|---|---|---|
+| **Error messages leaking internals** (stack traces, paths, query details) | One central error handler. Unknown errors become a generic 500. Parser, cast, validation and duplicate-key errors get fixed safe messages, because their original text echoes user input. Details are logged on the server only. | `api/middleware/errorHandler.js` |
+| **Sensitive data leaking into logs** | The logger automatically redacts any key that looks like a password, token, secret, cookie or `Authorization` header. Request bodies and email addresses are never logged, and query strings are stripped from logged paths, so a token sent in a URL is never stored. | `api/utils/logger.js` (`redactValue`), `api/middleware/requestLogger.js`, `api/utils/logPath.js` |
+| **Missing security headers / framework fingerprinting** | API: Helmet (CSP, HSTS, `no-referrer`, `nosniff`, cross-origin resource policy), with `X-Powered-By` disabled. Client: its own CSP, `nosniff`, `no-referrer`, `X-Frame-Options: DENY`, and a `Permissions-Policy` that turns off camera, microphone and geolocation. | `api/config/security.js`, `api/server.js`, `client/vite.config.js`, `client/nginx.conf` |
+| **Sensitive responses cached** | `Cache-Control: no-store` on every `/api` response | `api/config/security.js` (`noStore`) |
+| **Other websites calling the API from a browser** | CORS restricted to `CLIENT_ORIGIN`, named methods and headers only, no wildcard | `api/server.js` |
+| **Secrets in the repository or the Docker images** | Secrets only in `.env`, git-ignored with `*.pem`, `*.key` and `*.crt`. `.env.example` holds placeholders. The images contain no secrets or certificates: `.dockerignore` keeps them out, `.env` is passed in at runtime and the certificates are mounted read-only. | `.gitignore`, `api/.env.example`, `api/.dockerignore`, `compose.yml` |
+| **A compromised container** | Both containers run as non-root users (the API as the `node` user, the frontend on an unprivileged nginx), and the API image holds production dependencies only, which limits what an attacker could do from inside. | `api/Dockerfile`, `client/Dockerfile` |
+| **Database reachable or over-privileged** | MongoDB Atlas user with `readWrite` on the app database only. IP allowlist with no `0.0.0.0/0` entry. | MongoDB Atlas configuration |
+| **Too much personal data returned** | Names only in public gig lists, admin transaction lists and the audit trail. Hashes and lockout fields never returned. | `api/models/User.js` (`toJSON`), `api/services/adminService.js`, `api/services/auditService.js` |
+| **Attacks going unnoticed** (A09) | Structured Winston logs for logins, lockouts, access denials, rate-limit hits, bookings, transactions and errors, shipped to Grafana Cloud. A burst of failed logins or `security.rate_limited` events points to brute force, and repeated `security.access_denied` events show route probing. | `api/utils/logger.js` with Grafana Cloud, `api/middleware/requestLogger.js` |
+| **Known-vulnerable dependencies** (A06) | `npm audit` findings in `body-parser`, `qs` and `ip-address` were patched, bringing the production audit back to 0 vulnerabilities. `npm audit` and static analysis run in the CI pipeline. | `api/package-lock.json`, `.github/workflows/` |
+
+### Residual risks and accepted trade-offs
+
+No system is risk-free. These are the known limits and why they are accepted for this application:
+
+- **Tokens cannot be revoked early.** `requireAuth` trusts a signed token for its 15-minute life without a database lookup, so a stolen token works until it expires, and locking an account does not end a session that is already open. Accepted because the lifetime is short and the system has no user deletion or role changes. A refresh-token design with a server-side denylist would remove this.
+- **`sessionStorage` is readable by script.** If an XSS flaw were ever found, the token could be read. Mitigated by input sanitising, React's escaping, the CSP on both tiers and the 15-minute expiry.
+- **The client CSP allows inline styles.** `style-src` includes `'unsafe-inline'` because React sets `style` attributes for the income and tax progress bars, and removing it would break the dashboard. Accepted because the client renders no user-supplied HTML and uses no `dangerouslySetInnerHTML`. Inline *scripts* are blocked in production.
+- **Lockout can be abused for denial of service.** Someone who knows a victim's email can lock that account for 15 minutes. Mitigated because extra guesses do not extend the lock, an admin can unlock it, and every lockout appears in the audit trail and in Grafana.
+- **Rate limits are in memory.** They reset when the API restarts and are not shared between multiple API instances. A shared store such as Redis would be needed before scaling out.
+- **Development-only dependency findings.** `npm audit` reports issues in Newman's dependency tree. They are not shipped to production and are used only when running tests.
+- **Self-signed certificate.** Used for local development only. A production deployment would use a certificate from a trusted authority.
 
 ## Frontend
 
-React (Vite) client in `/client`, talkking to the real API only (the Part 2 mock data was removed).
+React (Vite) client in `/client`, talking to the real API only (the Part 2 mock data was removed).
 
-- Register (then redirected to log in) and login, with client-side validation and frieendly messages.
-- Rolle-awware navbar and protected routes, with Access deniied and Nott found pagges.
-- Browsse gigs (paginated), gig detail, freelancer create/edit/pause/delete with a themed confirm dialog.
-- Booking sends only `gigId` and `notes`. The Book button is dissabled while the reqquest is in flight.
+- Register (then redirected to log in) and login, with client-side validation and friendly messages.
+- Role-aware navbar and protected routes, with Access denied and Not found pages.
+- Browse gigs (paginated), gig detail, and freelancer create/edit/pause/delete with a themed confirm dialog.
+- Booking sends only `gigId` and `notes`. The Book button is disabled while the request is in flight.
 - My bookings (client), Bookings received (freelancer), My profile.
 - Income dashboard: totals, monthly chart (hand-built SVG), top gigs, year picker, transactions table with filters, and a SARS tax estimate for the current tax year with a collapsible breakdown of how it was calculated.
-- Autoomatic logout on 401, frienddly messsages for 429 and 5xx. Raw server errors are never shown.
-- Reacct esccapes reendered texxt by deffadult. The cllient usses no `dangerouslySetInnerHTML` or `innerHTML`.
+- Automatic logout on 401, and friendly messages for 429 and 5xx. Raw server errors are never shown.
+- React escapes rendered text by default. The client uses no `dangerouslySetInnerHTML` or `innerHTML`.
 
-**Token stoorage trade-off:** the JWT is kept in `sessionStorage`, nott `localStorage`, so it disappears when the tabb closes. `sessionStorage` is reaadable byy scrippts iif XSS evver haappens, whiich is whyy outtput esccaping and the backend sanitiser both exist. Roole checks in the frontend are onnly for user exxperience. **The backendd enfforces acceess onn evvery reqquest.** A roole edited in `sessionStorage` is corrected by `GET /api/auth/me` and cannnost chanbge whatt the API allosws.
+**Token storage trade-off:** the JWT is kept in `sessionStorage`, not `localStorage`, so it disappears when the tab closes. `sessionStorage` is readable by scripts if XSS ever happens, which is why output escaping, the backend sanitiser and the CSP all exist. Role checks in the frontend are only for user experience. **The backend enforces access on every request.** A role edited in `sessionStorage` is corrected by `GET /api/auth/me` and cannot change what the API allows.
 
 ## How to run
 
-Requirsements: Node 24, npm, anfd a MonngoDBs database (Atlas, or a locfl MongoDB).
+Requirements: Node 24, npm, and a MongoDB database (Atlas, or a local MongoDB). Docker is optional (see step 3).
 
 ### 1. Backend
 
@@ -283,28 +453,32 @@ From the `api` folder:
 npm install
 ```
 
-Creaate `api/.env` by copying `api/.env.example` and fillifng in real vfalues. Never commit `.env`.
+Create `api/.env` by copying `api/.env.example` and filling in real values. Never commit `.env`. The variables are:
 
 ```
-FROM ENV EXAMPLE
-
 PORT=4000
 CLIENT_ORIGIN=http://localhost:5173
 MONGO_URI=<your MongoDB connection string, ending in /hustlehub>
 JWT_SECRET=<a long random string>
 JWT_EXPIRES_IN=15m
-DNS_SERVERS=            # optional, for networks that block Atlas DNS
-SSL_KEY_PATH=           # optinonal, default api/certs/localhost-key.pem
-SSL_CERT_PATH=          # optionnal, deffault api/certs/localhost-cert.pem
-RATE_LIMIT_*            # generral, logiin, register and booking limits (see .env.example)
+DNS_SERVERS=                # optional, for networks that block Atlas DNS
+SSL_KEY_PATH=               # optional, default api/certs/localhost-key.pem
+SSL_CERT_PATH=              # optional, default api/certs/localhost-cert.pem
+RATE_LIMIT_*                # general, login, register and booking limits (see .env.example)
+LOCKOUT_MAX_ATTEMPTS=5      # failed logins before an account is locked
+LOCKOUT_DURATION_MS=900000  # lock length (15 minutes)
 ADMIN_EMAIL=<admin email>
 ADMIN_PASSWORD=<at least 12 characters>
 ADMIN_FULL_NAME=<admin name>
+LOG_LEVEL=info
+GRAFANA_OTLP_LOGS_URL=      # optional, leave all three empty to log to the console only
+GRAFANA_INSTANCE_ID=
+GRAFANA_API_KEY=
 ```
 
-**Database:** usee a MongoDB Atlas cdluster, or a locall MongoDB,d for example `MONGO_URI=mongodb://127.0.0.1:27017/hustlehub`. The server edxits if `MONGO_URI` is missing or unreachable.
+**Database:** use a MongoDB Atlas cluster, or a local MongoDB, for example `MONGO_URI=mongodb://127.0.0.1:27017/hustlehub`. The server exits if `MONGO_URI` is missing or unreachable.
 
-**Certifscate (required):** generaate a self-signed certificcate for localhost, for example with OpenSSL, from the repo root:
+**Certificate (required):** generate a self-signed certificate for localhost, for example with OpenSSL, from the repo root:
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -keyout api/certs/localhost-key.pem -out api/certs/localhost-cert.pem
@@ -312,65 +486,93 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -keyou
 
 (On Windows, Git for Windows ships `openssl.exe`. `mkcert` also works.)
 
-**Create the adminn account (once):** from `api`:
+**Create the admin account (once):** from `api`:
 
 ```bash
 npm run seed:admin
 ```
 
-**Strart the API:** from `api`:
+**Start the API:** from `api`:
 
 ```bash
 npm run dev
 ```
 
-You shoulld see `[server] HustleHub+ API llistening on https://localhost:4000`. Check `GET https://localhost:4000/api/health`.
+You should see `HustleHub+ API listening on https://localhost:4000`. Check `GET https://localhost:4000/api/health`.
 
-###  2 . Frontend
+### 2. Frontend
 
-From the `client` follder:
+From the `client` folder:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Optionallly copy `client/.env.example` to `client/.env` and set `VITE_API_URL` (default `https://localhost:4000/api`). The client runs on `http://localhost:5173`.
+Optionally copy `client/.env.example` to `client/.env` and set `VITE_API_URL` (default `https://localhost:4000/api`). The client runs on `http://localhost:5173`.
 
-**Acept the self-sigsned certificate first:** open `https://localhost:4000/api/health` in the browser once and accept the warning. Until then the browser blocks the frrontend's requests to the API. The warning appears only beccause the certificatce is self-signed.
-f
+**Accept the self-signed certificate first:** open `https://localhost:4000/api/health` in the browser once and accept the warning. Until then the browser blocks the frontend's requests to the API. The warning appears only because the certificate is self-signed.
+
 Note: security headers are sent by **both tiers**. The API sends its own Helmet and CSP configuration. The client sends a Content-Security-Policy, X-Content-Type-Options, Referrer-Policy, X-Frame-Options and Permissions-Policy of its own, built in `client/vite.config.js` for the development and preview servers and mirrored in `client/nginx.conf` for the container.
 
-## API referencess
+### 3. Running with Docker
 
-Success ressponses are `{ success: true, ...data }`. Failures are `{ success: false, message }`.
+The API and the React frontend each run in their own container, and Docker Compose starts them together.
 
-Stattus coddes: `400` validation, `401` missing or bad token, `403` wrong role, `404` not found or not yours, `409` duplicate or protected from deletion, `413` boddy too large, `429` ratee limited, `500` genneric.
+1. Copy `api/.env.example` to `api/.env` and fill in the values.
+2. Create a local certificate, because the API only runs over HTTPS:
+
+   ```bash
+   openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -keyout api/certs/localhost-key.pem -out api/certs/localhost-cert.pem
+   ```
+
+3. Start the stack from the repository root, then check it:
+
+   ```bash
+   docker compose up --build -d
+   docker compose ps
+   ```
+
+   The frontend runs at `http://localhost:5173` and the API at `https://localhost:4000/api`. Both containers report `healthy` once they are ready.
+
+4. View the API logs with `docker compose logs -f api`, and stop the stack with `docker compose down`.
+
+**Offline, without MongoDB Atlas:** set `MONGO_URI=mongodb://mongo:27017/hustlehub` in `api/.env`, then start the stack with `docker compose --profile local-db up --build -d`. This adds a MongoDB container.
+
+**How the images are built.** The API image is built on `node:24-alpine` with production dependencies only and runs as the non-root `node` user. The image contains no secrets or certificates: `.env` is passed in at runtime and the certificates are mounted read-only, so HTTPS stays mandatory inside the container. The frontend is built in a separate stage and served by an unprivileged nginx with the same Content Security Policy and security headers as development. Both containers have health checks, so Compose only starts the frontend once the API is healthy.
+
+**Evidence:** `docker compose ps` showing both containers running and healthy.
+
+## API reference
+
+Success responses are `{ success: true, ...data }`. Failures are `{ success: false, message }`.
+
+Status codes: `400` validation, `401` missing or bad token (and every failed login), `403` wrong role, `404` not found or not yours, `409` duplicate or protected from deletion, `413` body too large, `429` rate limited, `500` generic.
 
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/api/auth/register` | body: `fullName`, `email`, `password`, `confirmPassword`, `role` (`client` or `freelancer`) |
 | POST | `/api/auth/login` | body: `email`, `password`. Returns a token |
 | GET | `/api/auth/me` | current user's profile |
-| GET | `/api/gigs` | active giggs, pagginated (`page`, `limit`, max 50) |
+| GET | `/api/gigs` | active gigs, paginated (`page`, `limit`, max 50) |
 | GET | `/api/gigs/mine` | freelancer's own gigs |
 | GET | `/api/gigs/:id` | one gig |
-| POST | `/api/gigs` | freelcancer. `title`, `desscription`, `category`, `price` |
+| POST | `/api/gigs` | freelancer. `title`, `description`, `category`, `price` |
 | PUT | `/api/gigs/:id` | freelancer, owner only. Any of the editable fields, including `isActive` |
 | DELETE | `/api/gigs/:id` | freelancer, owner only. 409 if the gig has bookings |
 | POST | `/api/bookings` | client. body: `gigId`, optional `notes` (max 500). Creates booking and transaction |
 | GET | `/api/bookings/mine` | client's bookings |
-| GET | `/api/bookings/received` | freelancer's received bookkings |
+| GET | `/api/bookings/received` | freelancer's received bookings |
 | GET | `/api/transactions/mine` | caller's own transactions |
 | GET | `/api/income/summary` | freelancer. Lifetime income totals, per-gig breakdown, and a tax estimate for the current SA tax year |
-| GET | `/api/admin/users` | admin. Maxx 100, no hasshes |
+| GET | `/api/admin/users` | admin. Max 100, no hashes |
 | GET | `/api/admin/transactions` | admin. Max 100, names only |
-| DELETE | `/api/admin/gigs/:id` | admin. Delletes any gig |
+| DELETE | `/api/admin/gigs/:id` | admin. Deletes any gig |
 | GET | `/api/admin/audit` | admin. Audit trail, newest first. `page`, `limit` (max 50), `action` |
 | POST | `/api/admin/users/:id/unlock` | admin. Clears an account lockout. 400 bad ID, 404 unknown user |
 | GET | `/api/health` | public |
 
-Exxample register body:
+Example register body:
 
 ```json
 {
@@ -382,29 +584,29 @@ Exxample register body:
 }
 ```
 
-Authhenticated requests send the token in the standard header:
+Authenticated requests send the token in the standard header:
 
 ```
 Authorization: Bearer <token>
 ```
 
-Moddels: **User**, **Gig**, **Booking** (gig, gigTitle snapshot, client, freelancer, nottes, status, createdAt), **Transaction** (booking, gig, client, freelancer, amount taken from the gig pricce in the database, currency ZAR, status, createdAt). A freelancer's income is the susm of their transactions, so it is always tied to real bookings.
+Models: **User**, **Gig**, **Booking** (gig, gigTitle snapshot, client, freelancer, notes, status, createdAt), **Transaction** (booking, gig, client, freelancer, amount taken from the gig price in the database, currency ZAR, status, createdAt), **AuditLog** (action, actor, actorRole, target, IP, details, createdAt). A freelancer's income is the sum of their transactions, so it is always tied to real bookings.
 
 ## Testing
 
 ### Postman and Newman
 
-A Posttman collection with 9 folders covers the keyy endpoints, with success and failure cases (missing token, wrong role, foreign gig, malformed ID, injection attempts, extra body fields, rate limit). The collection and environment files are in `/postman` and the environment holds no realr secrets. From the reppo root, Newmaan runs through the nppm scripts in the root `package.json`:
+The main Postman collection has 9 folders covering the key endpoints, with success and failure cases (missing token, wrong role, foreign gig, malformed ID, injection attempts, extra body fields, rate limit). The collection and environment files are in `/postman`, and the environment holds no real secrets. From the repo root, Newman runs through the npm scripts in the root `package.json`:
 
 ```bash
 npm run test:api
 ```
 
-The rate-limit and admin runs have their own scripts (see `package.json`). HTML reports are in `postman/reports`. The admin run prints to thes terminal only, so credenttials never land in a saved report.
+The rate-limit and admin runs have their own scripts (see `package.json`). HTML reports are in `postman/reports`. The admin run prints to the terminal only, so credentials never land in a saved report. The Part 3 security features have their own collection, described under Part 3: Additional security features.
 
-Latetst results: **[FILL: final Newman totals from the current report, for the main, rate-limft and admin runs]**.
+Latest results: the main suite runs 83 requests with 388 of 388 assertions passing, including in the CI Docker job against the containers. **[FILL: totals for the rate-limit and admin runs]**
 
-The rate limiters are in memory, so resttart the API before running the ratee-limit collection.
+The rate limiters are in memory, so restart the API before running the rate-limit collection.
 
 ### Backend unit tests
 
@@ -414,7 +616,7 @@ From `api`:
 npm test
 ```
 
-Jest: **52 tests in 3 files, all passing**. `taxService` (30 tests, the SARS bands, the rebates and invalid input), `taxYear` (14 tests, the tax-year boundary including a leap year) and `authService.lockout` (8 tests). None of them need a database.
+Jest: **52 tests in 3 files, all passing**. `taxService` (30 tests: the SARS bands, the rebates and invalid input), `taxYear` (14 tests: the tax-year boundary, including a leap year) and `authService.lockout` (8 tests). None of them need a database.
 
 ### Frontend tests
 
@@ -430,22 +632,29 @@ The Part 2 gap is closed: the Income dashboard and My bookings pages now have th
 
 ### Security testing
 
-**OWASP ZAP (dynamic analysis).** Autthenticated scans were run with ZAP (Docker and desktop) against the running API using the OpenAPI definition. Result: 0 High, 0 Meidium, 0 Low and 5 Informational alerts. Reports and `openapi.json` are in `secfurity/zap`. Thae Medium/Low rows in the report's Insights table describe thde scan environment and are not fiindings. ZAP found 18 operfations in the definition, while the API has morre endpoints than thatc. The two Low findings from the first scan fwere fixed before the final scans. **[FILL: final ZAP file name, the commit it ran against, and one line for each of the 5 Informational aalerts: fixed or accepted, with reason.]**
+**OWASP ZAP (dynamic analysis).** Authenticated scans were run with ZAP (Docker and desktop) against the running API using the OpenAPI definition. Result: 0 High, 0 Medium, 0 Low and 5 Informational alerts. Reports and `openapi.json` are in `security/zap`. The Medium/Low rows in the report's Insights table describe the scan environment and are not findings. ZAP found 18 operations in the definition, while the API has more endpoints than that. The two Low findings from the first scan were fixed before the final scans. **[FILL: final ZAP file name, the commit it ran against, and one line for each of the 5 Informational alerts: fixed or accepted, with reason.]**
 
-**npm auadit (software composition analysis).** Production dependencies: 0 vulnerabilities in both `api` and `client`. Dev-only findings remain from Newman's dependenscy tree (reduced from 23 to 14: 5 moderate, 9 high, 0 critical). They are acccepted beccause they are not shiipped to production and are only used when running tests locally.
+**npm audit (software composition analysis).** Production dependencies: 0 vulnerabilities in both `api` and `client`. Dev-only findings remain from Newman's dependency tree (reduced from 23 to 14: 5 moderate, 9 high, 0 critical). They are accepted because they are not shipped to production and are only used when running tests.
 
-**Nmap (network discovery).** **[FILlL: paste the command you ran, for example `nmap -A localhost`, and a short summary of the open ports. Point to the screenshot in the evidence document.]**
+**Nmap (network discovery).** **[FILL: the command you ran, for example `nmap -A localhost`, a short summary of the open ports, and a link to the screenshot in `docs/evidence/`.]**
 
-**Manuall checks:** douuble-click on Book (button disabled in flight), admin 403 on `/api/transactions/mine` and `/api/isncome/summary`, admin deleting a booked gig then checcking income, transacctions and booskings still return 200, fake and malformed IDs, script injection in gig fields, clident tokken on freelancer routes.
+**Manual checks:** double-click on Book (button disabled in flight), admin 403 on `/api/transactions/mine` and `/api/income/summary`, admin deleting a booked gig then checking that income, transactions and bookings still return 200, fake and malformed IDs, script injection in gig fields, a client token on freelancer routes, and the account lockout and admin unlock flow.
 
-### Secure code review findings
+### Secure code review findings (Part 2)
 
-Can be foound in document HustleHub Part 2.docx
+A review of the source code found five vulnerabilities. Each was fixed and re-tested. Severity scores follow the CVSS bands (Critical 9.0 to 10.0, High 7.0 to 8.9, Medium 4.0 to 6.9, Low 0.1 to 3.9) and are our own estimates for this application.
 
-A review of the source code found five vulnerabilities. Each was fixed and re-tested. Severity scores follow the aCVSS bands (Critical 9.0 to 10.0, High 7.0 to 8.9, Medium 4.0d to 6.9, Low 0.1 to 3.9) and are our own estimates for this application.
+These map to the OWASP Top 10 (2021) categories A03 Injection (XSS), A01 Broken Access Control, A07 Identification and Authentication Failures (rate limiting), A05 Security Misconfiguration (error leaks) and A02 Cryptographic Failures (HTTP fallback) (OWASP Foundation, 2021).
 
-These maap to the OWASP Top 10 (2021) categories A03 Injection (XSS), A01 Broken Access Control, A07 Identification and Authentication Failures (rate limiting), A05 Security Misconfiguration (errofr leaks) and A02 Cryptographic Failures (HTTP fallback) (OWASP Foundation, 2021).
+**Remediation and retesting.** Each fix was followed by a retest, and the Postman/Newman collections, the ZAP scans and the frontend tests were used as regression tests, so that the fixes did not break login, authorisation or the booking flow. Screenshots of each fix and retest are in `docs/evidence/`.
 
-**Remediation and rettesting.** Each fix was followed by a retest, and the Postman/Newman collections, the ZAP scans and the frontend tests were used as regression tests so that the fixes did not break login, authorization or the booking flow.
-f
-Screenshots and the full evidence write-up arce in the evidence document.
+## AI-use declaration
+
+In line with the IIE's policy on generative AI, the use of AI tools in this project is declared below. All AI-assisted output was reviewed, tested and adapted by the group member responsible, who takes responsibility for it.
+
+
+## References
+
+OWASP Foundation (2021) *OWASP Top 10:2021*. Available at: https://owasp.org/Top10/ (Accessed: 8 November 2026).
+
+South African Revenue Service (2026) *Rates of tax for individuals*. Available at: https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/ (Accessed: 8 November 2026).
