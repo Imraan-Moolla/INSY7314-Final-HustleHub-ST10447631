@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { api } from '../../api'
 import Alert from '../../components/Alert'
 import MonthlyIncomeChart from '../../components/MonthlyIncomeChart'
@@ -22,8 +22,8 @@ const MONTH_NAMES = [
 
 const sum = (list) => list.reduce((total, t) => total + t.amount, 0)
 
-// Percentages come from the API in two shapes: marginalRate is a fraction
-// (0.18 = 18%), effectiveRate is already a percentage (6.12 = 6.12%).
+// Percentages arrive in two shapes: marginalRate is a fraction (0.18 = 18%),
+// effectiveRate is already a percentage (6.12 = 6.12%).
 const formatRate = (fraction) => `${Math.round((Number(fraction) || 0) * 100)}%`
 const formatPercent = (percent) => `${(Number(percent) || 0).toFixed(2)}%`
 
@@ -34,7 +34,7 @@ const formatPeriod = (iso) => {
   return `${date.getUTCDate()} ${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCFullYear()}`
 }
 
-// The API returns the period end as an exclusive boundary (1 March of the
+// The API sends the period end as an exclusive boundary (1 March of the
 // following year). Showing the day before is what a person expects to read.
 const formatPeriodEnd = (iso) => {
   const date = new Date(iso)
@@ -42,6 +42,18 @@ const formatPeriodEnd = (iso) => {
   date.setUTCDate(date.getUTCDate() - 1)
   return formatPeriod(date.toISOString())
 }
+
+// "R245 101 - R383 100" or "R1 878 601 and above" for the open-ended bracket.
+const formatBracketRange = (bracket) => {
+  const from = formatPrice(bracket.lowerBound === 0 ? 0 : bracket.lowerBound + 1)
+  if (bracket.upperBound === null || bracket.upperBound === undefined) {
+    return `${from} and above`
+  }
+  return `${from} to ${formatPrice(bracket.upperBound)}`
+}
+
+const isCurrentBracket = (bracket, gross) =>
+  gross > bracket.lowerBound && (bracket.upperBound === null || gross <= bracket.upperBound)
 
 // Four calls, all filtered to the logged-in freelancer by the backend:
 // - income summary  -> all-time totals, per-gig breakdown and the tax estimate
@@ -81,6 +93,132 @@ const loadIncome = () =>
       }
     },
   )
+
+/**
+ * Collapsible breakdown of how the estimate was reached.
+ *
+ * Every figure is taken from the API response, so the explanation cannot
+ * drift away from the number shown above it. The bracket table is sent by
+ * the server too, rather than being duplicated here, which means a Budget
+ * change only has to be made in one place.
+ */
+function TaxExplainer({ tax }) {
+  const brackets = tax.brackets ?? []
+  const current = brackets.find((b) => isCurrentBracket(b, tax.grossIncome))
+  const amountAboveBound = current ? Math.max(0, tax.grossIncome - current.lowerBound) : 0
+
+  return (
+    <details className="tax-explainer">
+      <summary>How this estimate is calculated</summary>
+
+      <div className="tax-explainer-body">
+        <h3>The method</h3>
+        <p>
+          South African income tax is progressive: your earnings are taxed in bands, not all at one rate. SARS
+          publishes a base amount for each band, which is the tax already owed on everything below it. The
+          calculation finds your band, adds that base amount to your band&apos;s rate applied to the portion of
+          income above it, then subtracts the rebate every taxpayer receives.
+        </p>
+
+        <h3>Your calculation</h3>
+        <ol className="tax-steps">
+          <li>
+            <span className="tax-step-label">Earnings in the {tax.taxYear} tax year</span>
+            <span className="tax-step-value">{formatPrice(tax.grossIncome)}</span>
+          </li>
+          {current && (
+            <>
+              <li>
+                <span className="tax-step-label">Tax already owed on the bands below yours</span>
+                <span className="tax-step-value">{formatPrice(current.baseAmount)}</span>
+              </li>
+              <li>
+                <span className="tax-step-label">
+                  {formatRate(current.rate)} of the {formatPrice(amountAboveBound)} earned above{' '}
+                  {formatPrice(current.lowerBound)}
+                </span>
+                <span className="tax-step-value">
+                  {formatPrice(tax.taxBeforeRebates - current.baseAmount)}
+                </span>
+              </li>
+            </>
+          )}
+          <li>
+            <span className="tax-step-label">Tax before rebates</span>
+            <span className="tax-step-value">{formatPrice(tax.taxBeforeRebates)}</span>
+          </li>
+          <li>
+            <span className="tax-step-label">Less the primary rebate</span>
+            <span className="tax-step-value">-{formatPrice(tax.rebate)}</span>
+          </li>
+          <li className="tax-step-total">
+            <span className="tax-step-label">Estimated tax</span>
+            <span className="tax-step-value">{formatPrice(tax.estimatedTax)}</span>
+          </li>
+        </ol>
+
+        {tax.belowThreshold && (
+          <p className="tax-bracket-note">
+            The rebate is larger than the tax owed, so nothing is payable. A rebate cannot produce a refund, so
+            the result is held at zero.
+          </p>
+        )}
+
+        {brackets.length > 0 && (
+          <>
+            <h3>{tax.taxYear} tax bands</h3>
+            <table className="tax-brackets">
+              <thead>
+                <tr>
+                  <th scope="col">Taxable income</th>
+                  <th scope="col" className="bracket-rate">
+                    Rate above the band floor
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {brackets.map((bracket) => {
+                  const isCurrent = isCurrentBracket(bracket, tax.grossIncome)
+                  return (
+                    <tr key={bracket.lowerBound} className={isCurrent ? 'is-current' : undefined}>
+                      <td>
+                        {formatBracketRange(bracket)}
+                        {isCurrent ? <span className="meta"> — your band</span> : null}
+                      </td>
+                      <td className="bracket-rate">{formatRate(bracket.rate)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            <p className="tax-bracket-note">
+              Every taxpayer receives the primary rebate of {formatPrice(tax.rebate)}. That is why no tax is
+              payable below {formatPrice(tax.taxThreshold)}: at that income the tax owed and the rebate are the
+              same amount.
+            </p>
+          </>
+        )}
+
+        <h3>What this estimate does not include</h3>
+        <ul className="tax-excludes">
+          <li>Business expenses you could deduct, such as equipment, data or software</li>
+          <li>Retirement annuity contributions and medical aid tax credits</li>
+          <li>Income earned outside HustleHub+</li>
+          <li>Age-based rebates, as the platform does not collect a date of birth</li>
+        </ul>
+        <p className="tax-bracket-note">
+          Each of these would reduce the amount owed, so treat this figure as an upper bound rather than a
+          final assessment.
+        </p>
+
+        <p className="tax-source">
+          Rates and rebates are the SARS tables for the {tax.taxYear} tax year. The calculation runs on the
+          server, so the figures shown here cannot be altered from the browser.
+        </p>
+      </div>
+    </details>
+  )
+}
 
 export default function IncomePage() {
   const { status, data, error } = useApiData(loadIncome)
@@ -222,8 +360,12 @@ export default function IncomePage() {
                     </div>
                   </div>
 
-                  <div className="tax-split" role="img" aria-label={`Take-home ${formatPercent(netShare)}, tax ${formatPercent(taxShare)}`}>
-                                        <div className="tax-split-net" style={{ width: `${netShare}%` }} />
+                  <div
+                    className="tax-split"
+                    role="img"
+                    aria-label={`Take-home ${formatPercent(netShare)}, tax ${formatPercent(taxShare)}`}
+                  >
+                    <div className="tax-split-net" style={{ width: `${netShare}%` }} />
                     {tax.estimatedTax > 0 && (
                       <div className="tax-split-tax" style={{ width: `${taxShare}%` }} />
                     )}
@@ -269,6 +411,8 @@ export default function IncomePage() {
                       applied first.
                     </p>
                   )}
+
+                  <TaxExplainer tax={tax} />
                 </>
               )}
 

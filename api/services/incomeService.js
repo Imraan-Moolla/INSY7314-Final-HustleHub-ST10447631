@@ -9,7 +9,7 @@ const mongoose = require('mongoose');
 const Transaction = require('../models/Transaction');
 const Booking = require('../models/Booking');
 
-const { calculateTax } = require('./taxService');
+const { calculateTax, TAX_BRACKETS } = require('./taxService');
 const { getTaxYearPeriod } = require('../utils/taxYear');
 
 // Avoids floating point noise like 1499.9999999 in money totals.
@@ -106,6 +106,12 @@ async function getIncomeSummary(freelancerId) {
       taxThreshold: tax.taxThreshold,
       belowThreshold: tax.belowThreshold,
       transactionCount: taxYearTransactionCount,
+      brackets: TAX_BRACKETS.map((b) => ({
+        lowerBound: b.lowerBound,
+        upperBound: Number.isFinite(b.upperBound) ? b.upperBound : null,
+        baseAmount: b.baseAmount,
+        rate: b.rate,
+      })),
       disclaimer:
         'Estimate only. Based on gross HustleHub+ earnings for this tax year, ' +
         'before business expense deductions, retirement contributions or any ' +

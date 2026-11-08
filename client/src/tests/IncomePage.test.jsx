@@ -101,10 +101,10 @@ describe('IncomePage - tax estimate card', () => {
     renderIncome()
 
     expect(await screen.findByText('Earned this tax year')).toBeInTheDocument()
-    expect(screen.getByText('Estimated tax')).toBeInTheDocument()
+    expect(screen.getAllByText('Estimated tax')[0]).toBeInTheDocument()
     expect(screen.getByText('Estimated take-home')).toBeInTheDocument()
 
-    expect(screen.getByText(money(6480))).toBeInTheDocument()
+    expect(screen.getAllByText(money(6480))[0]).toBeInTheDocument()
     expect(screen.getByText(money(128520))).toBeInTheDocument()
     expect(screen.getByText('4.80%')).toBeInTheDocument()
   })
@@ -114,13 +114,13 @@ describe('IncomePage - tax estimate card', () => {
     renderIncome()
 
     expect(await screen.findByText('Tax before rebate')).toBeInTheDocument()
-    expect(screen.getByText(money(24300))).toBeInTheDocument()
+    expect(screen.getAllByText(money(24300))[0]).toBeInTheDocument()
 
     expect(screen.getByText('Primary rebate')).toBeInTheDocument()
-    expect(screen.getByText(money(17820, '-'))).toBeInTheDocument()
+    expect(screen.getAllByText(money(17820, '-'))[0]).toBeInTheDocument()
 
     expect(screen.getByText('Marginal rate')).toBeInTheDocument()
-    expect(screen.getByText('18%')).toBeInTheDocument()
+    expect(screen.getAllByText('18%')[0]).toBeInTheDocument()
 
     expect(screen.getByText('Tax threshold')).toBeInTheDocument()
   })
@@ -145,7 +145,7 @@ describe('IncomePage - tax estimate card', () => {
     mockIncome({ tax: { ...TAX_ABOVE_THRESHOLD, estimatedTax: 1234.56 } })
     renderIncome()
 
-    expect(await screen.findByText(money(1234.56))).toBeInTheDocument()
+    expect((await screen.findAllByText(money(1234.56)))[0]).toBeInTheDocument()
   })
 })
 

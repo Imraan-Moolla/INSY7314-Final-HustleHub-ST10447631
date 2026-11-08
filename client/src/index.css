@@ -1673,3 +1673,116 @@ tbody tr:last-child td {
   .tax-split-net,
   .tax-split-tax { transition: none; }
 }
+
+/* --- Tax explainer (Part 3) --- */
+
+.tax-explainer {
+  margin-top: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.tax-explainer > summary {
+  cursor: pointer;
+  padding: 0.85rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.tax-explainer > summary::-webkit-details-marker { display: none; }
+
+.tax-explainer > summary::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 150ms ease;
+}
+
+.tax-explainer[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.tax-explainer > summary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(58, 66, 48, 0.2);
+  border-radius: var(--radius-sm);
+}
+
+.tax-explainer-body {
+  padding: 0 1.1rem 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.tax-explainer-body h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.tax-explainer-body h3:first-child { margin-top: 0; }
+.tax-explainer-body p { margin: 0 0 0.75rem; }
+
+.tax-steps { list-style: none; margin: 0; padding: 0; }
+
+.tax-steps li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tax-steps li:last-child { border-bottom: none; }
+.tax-steps .tax-step-label { color: var(--muted); }
+.tax-steps .tax-step-value { font-weight: 600; white-space: nowrap; }
+
+.tax-steps .tax-step-total {
+  border-top: 1px solid var(--border);
+  padding-top: 0.7rem;
+  margin-top: 0.2rem;
+}
+
+.tax-steps .tax-step-total .tax-step-label,
+.tax-steps .tax-step-total .tax-step-value {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.tax-brackets { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.tax-brackets th, .tax-brackets td { padding: 0.5rem 0.6rem; }
+.tax-brackets td.bracket-rate, .tax-brackets th.bracket-rate { text-align: right; white-space: nowrap; }
+.tax-brackets tbody tr.is-current { background: var(--primary-soft); font-weight: 600; }
+.tax-brackets tbody tr.is-current td:first-child { border-left: 3px solid var(--primary); }
+
+.tax-bracket-note { margin-top: 0.6rem; color: var(--muted); }
+
+.tax-explainer-body ul.tax-excludes { margin: 0; padding-left: 1.1rem; color: var(--muted); }
+.tax-explainer-body ul.tax-excludes li { margin-bottom: 0.3rem; }
+
+.tax-source {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .tax-steps li { flex-direction: column; gap: 0.15rem; }
+  .tax-brackets { font-size: 0.8rem; }
+}
