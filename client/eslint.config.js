@@ -18,4 +18,10 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  // vite.config.js runs in Node, not in the browser, so it needs Node globals
+  // such as process. The browser-only globals above would flag it as undefined.
+  {
+    files: ['vite.config.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])

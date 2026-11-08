@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import { render } from '@testing-library/react'
 import { MemoryRouter, Routes } from 'react-router-dom'
 import { AuthProvider } from '../auth/AuthProvider'
