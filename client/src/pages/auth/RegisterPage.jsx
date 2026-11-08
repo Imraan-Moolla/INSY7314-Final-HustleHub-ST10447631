@@ -64,7 +64,7 @@ export default function RegisterPage() {
         confirmPassword: form.confirmPassword,
         role: form.role,
       })
-      navigate('/login', { replace: true, state: { registeredEmail: email } })
+      void navigate('/login', { replace: true, state: { registeredEmail: email } })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
       setSubmitting(false)

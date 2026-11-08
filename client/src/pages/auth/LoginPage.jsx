@@ -35,7 +35,8 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       const user = await login(email, form.password)
-      navigate(safeRedirect(location.state?.from) ?? homePathFor(user.role), { replace: true })
+      // void: navigate may return a promise we deliberately don't wait for
+      void navigate(safeRedirect(location.state?.from) ?? homePathFor(user.role), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
       setSubmitting(false)
