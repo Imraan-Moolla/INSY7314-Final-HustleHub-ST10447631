@@ -96,5 +96,9 @@ const httpsOptions = {
 connectDB().then(() => {
   https.createServer(httpsOptions, app).listen(PORT, () => {
     logger.info(`HustleHub+ API listening on https://localhost:${PORT}`, { event: 'server.started', port: Number(PORT) });
-  });
+});
+}).catch((err) => {
+  // Exit non-zero so Docker and any supervisor see the crash.
+  logger.error('API failed to start', { event: 'server.start_failed', error: err.message });
+  process.exit(1);
 });

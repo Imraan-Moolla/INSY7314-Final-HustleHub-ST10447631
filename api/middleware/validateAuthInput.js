@@ -12,6 +12,15 @@ const logger = require('../utils/logger');
 // admin accounts are created only by the seed script.
 const SELF_SERVICE_ROLES = ['client', 'freelancer'];
 
+// Linear-time email check (the old /^\S+@\S+\.\S+$/ backtracks on long inputs).
+// The 254 cap is the standard maximum email length.
+function isValidEmail(email) {
+  if (email.length > 254 || /\s/.test(email)) return false;
+  const at = email.indexOf('@');
+  const dot = email.lastIndexOf('.');
+  return at > 0 && dot >= at + 2 && dot < email.length - 1;
+}
+
 const validateRegisterInput = (req, res, next) => {
   const { fullName, email, password, confirmPassword, role } = req.body || {};
 
@@ -44,7 +53,7 @@ const validateRegisterInput = (req, res, next) => {
     });
   }
 
-  if (!/^\S+@\S+\.\S+$/.test(email)) {
+  if (!isValidEmail(email)) {
     return res.status(400).json({
       success: false,
       message: 'Please provide a valid email address'

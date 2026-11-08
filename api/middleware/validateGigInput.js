@@ -117,8 +117,8 @@ const validateGigQuery = (req, res, next) => {
     });
   }
 
-  const pageNum = parseInt(page, 10);
-  const limitNum = parseInt(limit, 10);
+  const pageNum = Number.parseInt(page, 10);
+  const limitNum = Number.parseInt(limit, 10);
   
   if (pageNum < 1 || limitNum < 1 || pageNum > MAX_PAGE) {
     return res.status(400).json({

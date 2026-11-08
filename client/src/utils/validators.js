@@ -4,7 +4,11 @@ import { LIMITS } from '../constants'
 // so users get instant feedback; the server is still the authority.
 
 export function isValidEmail(email) {
-  return /^\S+@\S+\.\S+$/.test(email)
+  if (typeof email !== 'string' || /\s/.test(email)) return false
+  const at = email.indexOf('@')
+  const dot = email.lastIndexOf('.')
+  // something before "@", at least one char between "@" and the last ".", something after it
+  return at > 0 && dot >= at + 2 && dot < email.length - 1
 }
 
 export function passwordError(password) {

@@ -11,8 +11,8 @@ const AppError = require('../utils/AppError');
 
 async function getMyTransactions({ userId, role }) {
   let filter;
-  if (role === 'client') filter = { client: userId };
-  else if (role === 'freelancer') filter = { freelancer: userId };
+  if (role === 'client') filter = { client: { $eq: userId } };
+  else if (role === 'freelancer') filter = { freelancer: { $eq: userId } }
   else throw new AppError(403, 'You do not have permission to do this');
 
   // gigTitle comes from the booking snapshot, so it survives gig deletion.
