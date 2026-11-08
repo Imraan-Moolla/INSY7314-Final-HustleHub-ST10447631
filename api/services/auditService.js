@@ -50,7 +50,7 @@ async function record({
  * page and limit arrive already validated and capped by validateAuditQuery.
  */
 async function listEntries({ page, limit, action }) {
-  const filter = action ? { action } : {};
+  const filter = action ? { action: { $eq: String(action) } } : {};
 
   const [entries, total] = await Promise.all([
     AuditLog.find(filter)
