@@ -21,6 +21,40 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            client/package-lock.json
+
+      # Sonar can only show coverage if the lcov files exist before the scan,
+      # so the unit tests run here first with coverage switched on.
+      - name: Install API dependencies
+        working-directory: api
+        run: npm ci
+
+      # Throwaway secret for this run only, masked in the logs.
+      - name: Create a throwaway JWT secret
+        run: |
+          SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SECRET"
+          echo "JWT_SECRET=$SECRET" >> "$GITHUB_ENV"
+
+      - name: API unit tests with coverage
+        working-directory: api
+        run: npm run test:coverage
+
+      - name: Install client dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Client unit tests with coverage
+        working-directory: client
+        run: npm run test:coverage
+
       - name: Run the SonarQube Cloud scan
         uses: SonarSource/sonarqube-scan-action@v5
         env:
