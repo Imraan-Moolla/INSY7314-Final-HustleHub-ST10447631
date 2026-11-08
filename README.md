@@ -650,7 +650,7 @@ These map to the OWASP Top 10 (2021) categories A03 Injection (XSS), A01 Broken 
 
 ## AI-use declaration
 
-In line with the IIE's policy on generative AI, the use of AI tools in this project is declared below. All AI-assisted output was reviewed, tested and adapted by the group member responsible, who takes responsibility for it.
+
 
 
 ## References
