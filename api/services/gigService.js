@@ -42,7 +42,7 @@ async function listGigs({ page, limit }) {
 
 // A freelancer's own gigs, including paused ones so they can resume them.
 async function getMyGigs(freelancerId) {
-    const gigs = await Gig.find({ freelancer: { $eq: freelancerId } }).sort({ createdAt: -1 });
+    const gigs = await Gig.find({ freelancer: { $eq: String(freelancerId) } }).sort({ createdAt: -1 });
     return { gigs: gigs.map((g) => g.toJSON()) };
 }
 
@@ -54,7 +54,7 @@ async function getGig(gigId, userId) {
 
     // After populate, gig.freelancer is a document, so compare its _id.
     const isOwner = Boolean(gig.freelancer) && gig.freelancer._id.toString() === userId;
-    const hasBooked = !isOwner && Boolean(await Booking.exists({ gig: gig._id, client: { $eq: userId } }));
+    const hasBooked = !isOwner && Boolean(await Booking.exists({ gig: gig._id, client: { $eq: String(userId) } }));
 
     if (!gig.isActive && !isOwner && !hasBooked) {
         throw new AppError(404, 'Gig not found');
@@ -89,7 +89,7 @@ async function createGig(freelancerId, data) {
 // also go through here (isActive: false / true).
 async function updateGig(gigId, freelancerId, data) {
     const gig = await Gig.findOneAndUpdate(
-        { _id: { $eq: gigId }, freelancer: { $eq: freelancerId } },
+        { _id: { $eq: String(gigId) }, freelancer: { $eq: String(freelancerId) } },
         { $set: data },
         { new: true, runValidators: true }
     );
@@ -100,7 +100,7 @@ async function updateGig(gigId, freelancerId, data) {
 
 async function deleteGig(gigId, freelancerId) {
     // Ownership first, so someone else's gig still looks like it doesn't exist.
-    const gig = await Gig.findOne({ _id: { $eq: gigId }, freelancer: { $eq: freelancerId } });
+    const gig = await Gig.findOne({ _id: { $eq: String(gigId) }, freelancer: { $eq: String(freelancerId) } });
     if (!gig) throw new AppError(404, 'Gig not found');
 
     // Bookings and transactions reference this gig, so deleting it would break
