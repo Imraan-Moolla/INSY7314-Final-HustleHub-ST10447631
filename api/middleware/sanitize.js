@@ -1,14 +1,27 @@
 const MAX_DEPTH = 10;
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const HTML_TAG = /<[^>]*>/g;
+
 const PASSWORD_KEY = /password/i;
 
 function isUnsafeKey(key) {
     return key.startsWith('$') || key.includes('.') || BLOCKED_KEYS.has(key);
 }
 
+// Removes <...> segments in one linear pass, with the same result as
+// /<[^>]*>/g. I avoided /<[^<>]*>/ on purpose: stripping the inner tag of
+// "<scr<script>ipt>" would stitch the outer pieces back into "<script>".
 function cleanString(value) {
-    return value.replace(HTML_TAG, '').trim();
+    let out = '';
+    let i = 0;
+    while (i < value.length) {
+        const open = value.indexOf('<', i);
+        if (open === -1) { out += value.slice(i); break; }
+        const close = value.indexOf('>', open + 1);
+        if (close === -1) { out += value.slice(i); break; }
+        out += value.slice(i, open);
+        i = close + 1;
+    }
+    return out.trim();
 }
 
 function sanitise(value, depth = 0, keepStrings = false) {
