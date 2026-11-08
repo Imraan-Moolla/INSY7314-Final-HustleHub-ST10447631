@@ -55,7 +55,7 @@ const errorHandler = (err, req, res, next) => {
         statusCode: status,
         method: req.method,
         path: logPath(req),
-        stack: echoesInput ? undefined : err.stack,
+        stack: status >= 500 && !echoesInput ? err.stack : undefined,
     });
 
     res.status(status).json({ success: false, message });
