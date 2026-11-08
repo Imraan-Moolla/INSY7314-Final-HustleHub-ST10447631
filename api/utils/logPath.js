@@ -5,3 +5,5 @@ function logPath(req) {
   while (end > 1 && full[end - 1] === '/') end--;
   return full.slice(0, end);
 }
+
+module.exports = logPath;
