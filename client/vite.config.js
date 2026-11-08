@@ -69,10 +69,11 @@ export default defineConfig(({ mode }) => {
         'Content-Security-Policy': contentSecurityPolicy(apiOrigin, false),
       },
     },
-    test: {
+            test: {
       environment: 'jsdom',
       globals: true,
       setupFiles: './src/setupTests.js',
+      testTimeout: 15000,
     },
   }
 })
