@@ -18,7 +18,9 @@ async function listUsers(req, res) {
   const users =await adminService.listUsers();
   await auditService.record({ ...auditContext(req), action: 'admin.users_viewed',
     details: { count: users.length } });
-  res.json({ success: true, count: users.length });
+  // users must stay in the response: the documented contract is { success, count, users }
+  // and the admin Newman suite checks it
+  res.json({ success: true, count: users.length, users });
 }
 
 async function listTransactions(req, res) {
