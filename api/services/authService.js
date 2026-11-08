@@ -50,17 +50,15 @@ async function registerUser({ fullName, email, password, role = 'client' }) {
     }
     const passwordHash = await hashPassword(password);
 
-    let user;
-    try {
-        user = await User.create({ fullName, email, passwordHash, role });
-    } catch (err) {
-        // 11000 = duplicate key. Relying on the unique index instead of a
-        // find-then-create check avoids a race between two simultaneous signups.
+    // const + one await: Sonar can then see user is always set when we get past here.
+    // 11000 = duplicate key. Relying on the unique index instead of a
+    // find-then-create check avoids a race between two simultaneous signups.
+    const user = await User.create({ fullName, email, passwordHash, role }).catch((err) => {
         if (err.code === 11000) {
             throw new AppError(409, 'An account with this email address already exists');
         }
         throw err;
-    }
+    });
 
     const token = generateToken(user);
 

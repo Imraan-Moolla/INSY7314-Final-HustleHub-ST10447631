@@ -28,7 +28,8 @@ async function record({
 
     logger.info('Audit event recorded', {
       event: `audit.${action}`,
-      auditId: entry.id,
+      // entry? : Sonar flags that create() could hand back nothing; logging must never throw
+      auditId: entry?.id,
       actorId: actorId ? String(actorId) : null,
       actorRole,
       targetType,
