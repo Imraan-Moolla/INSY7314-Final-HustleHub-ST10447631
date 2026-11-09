@@ -69,6 +69,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # ESLint exits non-zero on any error or warning-as-error, which fails the job.
+      - name: Lint (ESLint)
+        run: npm run lint
+
       - name: Run unit tests (Vitest)
         run: npm test
 
