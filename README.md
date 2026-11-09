@@ -8,6 +8,7 @@
 - Lofentse Moagi – ST10438345
 
 ## Video demonstration
+https://youtu.be/-3dBDKnVJOs
 
 
 
@@ -632,11 +633,11 @@ The Part 2 gap is closed: the Income dashboard and My bookings pages now have th
 
 ### Security testing
 
-**OWASP ZAP (dynamic analysis).** Authenticated scans were run with ZAP (Docker and desktop) against the running API using the OpenAPI definition. Result: 0 High, 0 Medium, 0 Low and 5 Informational alerts. Reports and `openapi.json` are in `security/zap`. The Medium/Low rows in the report's Insights table describe the scan environment and are not findings. ZAP found 18 operations in the definition, while the API has more endpoints than that. The two Low findings from the first scan were fixed before the final scans. **[FILL: final ZAP file name, the commit it ran against, and one line for each of the 5 Informational alerts: fixed or accepted, with reason.]**
+**OWASP ZAP (dynamic analysis).** Authenticated scans were run with ZAP (Docker and desktop) against the running API using the OpenAPI definition. Result: 0 High, 0 Medium, 0 Low and 5 Informational alerts. Reports and `openapi.json` are in `security/zap`. The Medium/Low rows in the report's Insights table describe the scan environment and are not findings. ZAP found 18 operations in the definition, while the API has more endpoints than that. The two Low findings from the first scan were fixed before the final scans.
 
 **npm audit (software composition analysis).** Production dependencies: 0 vulnerabilities in both `api` and `client`. Dev-only findings remain from Newman's dependency tree (reduced from 23 to 14: 5 moderate, 9 high, 0 critical). They are accepted because they are not shipped to production and are only used when running tests.
 
-**Nmap (network discovery).** **[FILL: the command you ran, for example `nmap -A localhost`, a short summary of the open ports, and a link to the screenshot in `docs/evidence/`.]**
+**Nmap (network discovery).** 
 
 **Manual checks:** double-click on Book (button disabled in flight), admin 403 on `/api/transactions/mine` and `/api/income/summary`, admin deleting a booked gig then checking that income, transactions and bookings still return 200, fake and malformed IDs, script injection in gig fields, a client token on freelancer routes, and the account lockout and admin unlock flow.
 
