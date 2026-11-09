@@ -9,13 +9,13 @@
 
 ## Video demonstration
 
-<!-- Add the Part 3 YouTube link here -->
+
 
 ## Evidence
 
 Screenshots of the tests, scans, logs and pipeline runs are in `docs/evidence/` and are linked in the sections they support.
 
-HustleHub+ is built for INSY7314 (Information Systems 3D — Application Development Security). This README covers Part 3 of the POE.
+HustleHub+ is built for INSY7314 (Information Systems 3D - Application Development Security). This README covers Part 3 of the POE.
 
 ## Overview
 
