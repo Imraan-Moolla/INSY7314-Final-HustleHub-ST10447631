@@ -648,8 +648,81 @@ These map to the OWASP Top 10 (2021) categories A03 Injection (XSS), A01 Broken 
 
 **Remediation and retesting.** Each fix was followed by a retest, and the Postman/Newman collections, the ZAP scans and the frontend tests were used as regression tests, so that the fixes did not break login, authorisation or the booking flow. Screenshots of each fix and retest are in `docs/evidence/`.
 
-## AI-use declaration
 
+## CI/CD, Static Analysis and Dependency Security (Imraan Moolla, ST10447631)
+
+All screenshots referred to in this section are in `docs/evidence/`.
+
+### CI/CD pipeline
+
+The pipeline is defined in `.github/workflows/ci.yml` and runs on every push to `main`, every pull request and on manual dispatch. It runs with read-only repository permissions, and a newer run on the same ref cancels an older one. It has six jobs, and any failing job fails the whole run.
+
+| Job | What it does |
+|---|---|
+| backend | `npm ci`, then Jest (52 tests across 3 suites: tax service, tax year, account lockout) |
+| frontend | `npm ci`, ESLint, Vitest (43 tests in 7 files), then `vite build` |
+| newman | Starts the API against a Mongo 7 service container over HTTPS (self-signed certificate, throwaway admin). Runs the main Postman suite (83 requests, 388 assertions), the admin suite (204), the security suite (lockout and audit logging) and the rate-limit suite at the real limits. Reports are uploaded as artifacts even when a run fails. |
+| docker | Builds and starts the full stack with `docker compose up --build --wait`, health-checks the API and client (including the CSP header), then runs the Newman main suite against the running containers. |
+| audit | `npm audit --omit=dev` on the API and client. Any production finding fails the build. |
+| semgrep | Semgrep rulesets for JavaScript, Node, React and secrets across `api` and `client/src`. Any finding fails the build (`--error`). |
+
+Together these cover unit tests, API integration and security tests, a full-stack container build, dependency scanning, rule-based static analysis and linting.
+
+No secrets are stored in the workflow. The JWT secret, certificates and admin credentials are generated as throwaway values inside each run.
+
+**The pipeline fails when checks fail.** Every job exits non-zero on failure and the run is marked red. Commit `bc32ca4` removed the `users` field from `GET /api/admin/users`. Five admin assertions broke and the run failed, and the fix in `fix/admin-users-response` turned it green again.
+
+Evidence in `docs/evidence/`: `ci-green`, `newman-ci`, `semgrep-ci`, `audit-ci`, `lint-ci`, `docker-running`, `ci-red` and `ci-fixed`.
+
+### Static analysis
+
+Static analysis runs in two places, using two different kinds of tool.
+
+**Semgrep (in `ci.yml`, gates the build).** Rule-based pattern matching. Final result: 0 findings.
+
+**SonarQube Cloud (in `sonar.yml`, runs on every push to `main`).** It performs taint analysis and code-quality checks. It first runs the API and client unit tests with coverage, then uploads the results. The Sonar job does not gate the build, so the Sonar quality gate is reported honestly below rather than hidden.
+
+Evidence in `docs/evidence/`: `sonar-ci`, `sonar-before`, `sonar-after-issues`, `sonar-after-overview`, `sonar-after-gate` and `sonar-accepted-issue`.
+
+#### Findings and how each was fixed
+
+The first scan reported 22 issues, including 10 BLOCKER NoSQL injection findings (`jssecurity:S5147`). After the fixes, the dashboard showed Security, Reliability and Maintainability all rated A, with 0 open issues.
+
+| Finding | Fix |
+|---|---|
+| NoSQL injection, 10 locations (S5147) | Every user-controlled filter value is now pinned as `{ $eq: String(value) }`. Coercing to a string means an attacker cannot send an object such as `{ "$ne": "" }` that MongoDB would treat as a query operator. Behaviour for normal input is unchanged. My first attempt, a bare `{ $eq: value }`, cleared only 2 of the 10, so the `String()` coercion was needed for the rest. |
+| Docker image hygiene (S6505, S6470) | `api/Dockerfile` now uses `npm ci --omit=dev --ignore-scripts` (no install scripts run at build time) and an explicit `COPY` list rather than copying the whole folder. |
+| Unhandled promise (S9383) | The server start-up `.catch` now logs the error and exits with code 1. The client `navigate()` call is explicitly marked as intentionally unawaited. |
+| Regex denial of service (S8786, 4 places) | Replaced with linear-time code: a loop for the log path, linear email validators with a 254-character cap (API and client), and an `indexOf`-based tag stripper in `sanitize.js`. The stripper deliberately removes the same text as `/<[^>]*>/g`. A "safer" `/<[^<>]*>/` was rejected because input such as `<scr<script>ipt>` would collapse back into `<script>`. |
+| Number parsing (S7773) | `parseInt` replaced with `Number.parseInt`. |
+| Possible null access (S2259) | Optional chaining in the audit service. Registration now uses a single awaited `User.create(...).catch(...)` where a duplicate returns 409 and any other error is rethrown. |
+
+#### One accepted finding (not fixed)
+
+Sonar still flags `tokenStore.js` in the client (S8475, Browser Storage Poisoning), because the login response flows into `sessionStorage.setItem`. I made one fix attempt: the store now rebuilds the session from checked fields (string token, role allowlist, string-coerced user fields) and validates it on load. That is genuine hardening, but Sonar's trace still reports the finding, so I marked it **Accepted** in Sonar with a comment rather than suppress it in code. My reasoning:
+
+- The token is held in memory. `sessionStorage` is only a refresh fallback and is cleared when the tab closes.
+- The JWT expires after 15 minutes.
+- The CSP `script-src 'self'` limits the XSS route needed to abuse stored data.
+- Moving the token to an httpOnly cookie would remove this finding but would require CSRF protection, which was out of scope for this submission.
+
+#### Coverage and the quality gate
+
+Unit-test coverage is 85.71% of lines in the API files Jest loads and 61.08% of lines in the client. Sonar's overall figure is **38.2%**, because Sonar only counts unit tests. Most of the API is verified by the Newman suites (388 + 204 assertions, plus the rate-limit and security suites), which Sonar does not measure.
+
+The Sonar way quality gate currently **fails**, because Coverage on New Code is below the required 80%. I did not weaken the gate. Raising unit-test coverage of the auth provider (logout, session refresh, register) is the cheapest way to improve it.
+
+### Dependency security
+
+`npm audit --omit=dev` reports 0 vulnerabilities for production dependencies in both the API and client, and it fails the build if that changes. The audit across all dependencies is set to fail only at critical severity, because the known high-severity advisories sit inside Newman's dependency tree. That tree is a test tool that is never shipped in either container.
+
+### Limitations
+
+- No browser-level end-to-end tests (Playwright or Selenium) were added.
+- No Trivy container image scan was added.
+- The pipeline failure proof relies on the `bc32ca4` regression; I did not run a separate deliberate red-then-green test.
+- Overall coverage is 38.2% (unit tests only), the Sonar quality gate fails on new-code coverage, and one Sonar finding is accepted rather than fixed (explained above).
+- Sonar is not a blocking job. Semgrep and npm audit are.
 
 
 
